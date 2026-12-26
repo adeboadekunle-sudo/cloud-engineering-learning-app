@@ -50,8 +50,8 @@ object Videos {
         ),
         "m08/vuln-incident" to listOf(v("4MGVTpXAAmo", "Incident Response Lifecycle Explained", "Cyber connect")),
         "m09/iac-multicloud" to listOf(
-            v("hksEWvk9p-0", "Azure Bicep Beginner Tutorial", "Tech With Tilan"),
-            v("HPHG9nQQOdg", "Azure Bicep Explained", "SSW TV"),
+            v("a3g9btPQ6gA", "How to Manage Multiple Terraform Environments", "Spacelift"),
+            v("fApo9tHaXPU", "Mastering Multi-Environment Terraform Projects", "Prashant Dey"),
         ),
         "m11/scaling-availability" to listOf(v("OH9ZjeQ-8W0", "Scalability and High Availability: Vertical vs Horizontal Scaling", "Cloud Champ")),
         "m12/pricing-compared" to listOf(v("5runDINev1w", "Committed Use Discounts and Sustained Use Discounts", "Google Cloud Tech")),
@@ -78,10 +78,16 @@ object Videos {
             v("20QUNgFIrK0", "Software as a Service (SaaS) Explained", "IBM Technology"),
         ),
         "fundamentals/shared-responsibility" to listOf(v("xli1FOWg52s", "Who's Really Responsible for Cloud Security?", "ITCubed")),
-        "fundamentals/global-infra" to listOf(v("Fi1KaVrWYTE", "Regions, Availability Zones & Edge Locations in 3 Minutes", "Tiny Technical Tutorials")),
+        "fundamentals/global-infra" to listOf(
+            v("Fi1KaVrWYTE", "Regions, Availability Zones & Edge Locations in 3 Minutes", "Tiny Technical Tutorials"),
+            v("jDswRTgzKI0", "Azure Regions & Availability Zones", "Azure Bites"),
+            v("UP6L6jCGM8o", "Google Cloud Global Infrastructure: Regions & Zones", "CodeFlow Daily"),
+        ),
         "fundamentals/aws-account" to listOf(
             v("4yJp5-jGGNk", "AWS IAM Identity Center Overview Demo", "Amazon Web Services"),
             v("q01kayedxTo", "Configure the AWS CLI with SSO Credentials", "DevOps Steps"),
+            v("azC_2rJ4HV8", "Azure CLI for Beginners: The Complete Guide", "Sanjeev Thiyagarajan"),
+            v("CMMMM6J8QdQ", "gcloud init Explained: CLI, Auth, Project & Region", "Code, Engineering & Beyond"),
         ),
 
         "linux/fs-perms" to listOf(
@@ -92,7 +98,11 @@ object Videos {
         "linux/bash" to listOf(v("I4EWvMFj37g", "Bash in 100 Seconds", "Fireship")),
 
         "networking/cidr" to listOf(v("s_Ntt6eTn94", "Subnet Mask Explained", "PowerCert Animated Videos")),
-        "networking/vpc" to listOf(v("uNMIfdNJt74", "VPC, Public & Private Subnets, Route Tables, Internet & NAT Gateways", "Server Gyan")),
+        "networking/vpc" to listOf(
+            v("uNMIfdNJt74", "VPC, Public & Private Subnets, Route Tables, Internet & NAT Gateways", "Server Gyan"),
+            v("1DkDQs8P2cQ", "Azure Virtual Network: VNet, Subnets & NSGs", "BestITCourses"),
+            v("SUUch0z4grQ", "Understanding Google Cloud VPC Firewall Rules", "Cybrec"),
+        ),
         "networking/lb-dns" to listOf(
             v("1fN2UDbtGDQ", "Load Balancer Explained", "PowerCert Animated Videos"),
             v("ZL-1wZNAyOk", "Route 53 Routing Policies: Simple, Geolocation, Latency, Weighted, Failover", "Mangaldeep Dey"),
@@ -100,26 +110,41 @@ object Videos {
             v("HnUDtycXSNE", "DNS Records Explained", "PowerCert Animated Videos"),
         ),
 
-        "security/iam" to listOf(v("SoLW3NKO5Ec", "IAM for Beginners: Users, Groups, Roles & Policies", "AWS with Jaymit")),
-        "security/encryption" to listOf(v("TS0UhSfzy_4", "AWS KMS for Beginners: Encryption, Keys & Secrets", "DheerajTechInsight")),
+        "security/iam" to listOf(
+            v("SoLW3NKO5Ec", "IAM for Beginners: Users, Groups, Roles & Policies", "AWS with Jaymit"),
+            v("qawynTNB-fE", "Role-Based Access Control (RBAC) on Azure", "Atmosera"),
+            v("APo1J_m01mE", "Service Accounts and Roles on Google Cloud", "New Techs coding"),
+        ),
+        "security/encryption" to listOf(
+            v("TS0UhSfzy_4", "AWS KMS for Beginners: Encryption, Keys & Secrets", "DheerajTechInsight"),
+            v("yg6gtHZgZkk", "Azure Key Vault Explained: Secrets, Keys, Certificates & Managed Identity", "JKCloudPro"),
+            v("ULhBEAlP4CE", "Google Cloud Secret Manager Explained Simply", "learnwithVishnu"),
+        ),
         "security/netsec" to listOf(
             v("MOpm_5xtkjk", "Security Groups vs Network ACLs: Trace the Request and Reply", "From Bytes Up"),
             v("yn6CPQ9RioA", "Zero Trust Explained in 4 Minutes", "IBM Technology"),
+            v("GHVEiWTpkt8", "Azure NSG in 10 Minutes", "Cloud Forge Lab"),
         ),
 
         "compute-storage/vms" to listOf(
             v("-t148tYgnJU", "EC2 Pricing Simply Explained: On-Demand, Spot, Reserved, Savings Plans", "Tiny Technical Tutorials"),
             v("aJUsPKBymD4", "EC2 Auto Scaling Groups Explained", "ExamPro"),
+            v("yEBGaisDOlA", "Introduction to Azure Virtual Machine Scale Sets", "ITOpsTalk"),
+            v("46V3uFXLaaI", "Compute Engine: Autoscaling with Managed Instance Groups", "Google Cloud Tech"),
         ),
         "compute-storage/storage" to listOf(
             v("bYrIuwSGfss", "Amazon S3 Storage Classes Explained", "Everything at Cloud"),
             v("gMzVi7Z8zBo", "Introduction to the Amazon S3 Glacier Storage Classes", "Amazon Web Services"),
             v("XqSXgNC8M6M", "File vs Block vs Object Storage", "SNIAVideo"),
+            v("yY4NgeKh5mw", "Azure Blob Storage Tiers: Hot, Cool, Cold and Archive", "EduTechGyan"),
+            v("JDEhUWJHY7c", "Google Cloud Storage Classes: Standard, Nearline, Coldline, Archive", "SITEBOOSTERS"),
         ),
         "compute-storage/databases" to listOf(
             v("zJlABNrr5rw", "Amazon RDS, Aurora & DynamoDB Explained", "Cloud Subscribers"),
             v("tnJBLauoQZc", "How to Choose a Database on AWS: RDS, Aurora, DynamoDB, Redshift", "Boyuan Qian - QAI"),
             v("FzlpwoeSrE0", "NoSQL vs SQL – Which Should You Use?", "freeCodeCamp.org"),
+            v("u3XMlFRuCNo", "Global Databases: Cosmos DB vs Azure SQL Database", "3Cloud"),
+            v("JLy3OhaADcA", "Which Google Cloud Database? Cloud SQL vs Spanner vs Firestore", "CodeFlow Daily"),
         ),
 
         "containers/why-containers" to listOf(v("cjXI-yxqGTI", "Containers vs VMs: What's the Difference?", "IBM Technology")),
@@ -128,11 +153,15 @@ object Videos {
         "containers/ecs-fargate" to listOf(
             v("Hc7PJmDrLAk", "AWS ECS Fargate in Under 10 Minutes", "Clear Cloud"),
             v("FXZHOxvLB5g", "Fargate with ECS: Deploy Microservices with a Load Balancer", "Infra with Serge"),
+            v("6JryE0Hh_Fw", "Introduction to Azure Container Apps", "Will Velida"),
+            v("Ka7QhdMlTK8", "Google Cloud Run Explained: Revisions, Autoscaling, IAM & Billing", "KumarAbhishek008"),
         ),
 
         "kubernetes/architecture" to listOf(
             v("fSpsC_M9iWc", "Amazon EKS Explained", "Amazon Web Services"),
             v("PziYflu8cB8", "Kubernetes Explained in 100 Seconds", "Fireship"),
+            v("c4nTKMU6fBU", "Azure Kubernetes Service (AKS) Overview", "John Savill's Technical Training"),
+            v("_JKsv2BtAnY", "Introducing GKE Autopilot", "Google Cloud Tech"),
         ),
         "kubernetes/workloads" to listOf(v("s_o8dwzRlu4", "Kubernetes Crash Course for Absolute Beginners", "TechWorld with Nana")),
         "kubernetes/config-scale" to listOf(v("-ykwb1d0DXU", "What is Helm? Helm and Helm Charts Explained", "TechWorld with Nana")),
@@ -141,6 +170,8 @@ object Videos {
         "iac/cloudformation" to listOf(
             v("t97jZch4lMY", "AWS CloudFormation Tutorial & Demo", "Simplilearn"),
             v("D4Asp5g4fp8", "AWS CDK Crash Course for Beginners", "Be A Better Dev"),
+            v("hksEWvk9p-0", "Azure Bicep Beginner Tutorial", "Tech With Tilan"),
+            v("HPHG9nQQOdg", "Azure Bicep Explained", "SSW TV"),
         ),
         "iac/workflow" to listOf(v("tomUWcQ0P3k", "Terraform in 100 Seconds", "Fireship")),
         "iac/state" to listOf(v("l5k1ai_GBDE", "Terraform Explained in 15 Minutes", "TechWorld with Nana")),
@@ -148,6 +179,8 @@ object Videos {
         "cicd/pipelines" to listOf(
             v("AknbizcLq4w", "CI/CD Explained", "TechWorld with Nana"),
             v("oFZuOygo1qs", "AWS CodePipeline with GitHub and CodeBuild", "S3CloudHub"),
+            v("ephgz22zuqM", "Introduction to Azure DevOps Pipelines", "Dami Onadeinde"),
+            v("HfxsqiBjPKA", "Cloud Build Explained: CI/CD on Google Cloud", "CodeFlow Daily"),
         ),
         "cicd/strategies" to listOf(v("nW8nwK5Mck4", "Deployment Strategies: Blue-Green vs Canary vs Rolling vs A/B", "Server Gyan")),
         "cicd/gitops" to listOf(v("MeU5_k9ssrs", "Argo CD Tutorial for Beginners: GitOps for Kubernetes", "TechWorld with Nana")),
@@ -155,18 +188,34 @@ object Videos {
         "observability/pillars" to listOf(
             v("dQPXBohP0hw", "CloudWatch for Beginners: Metrics, Alarms, Dashboards & Logs", "DheerajTechInsight"),
             v("AV8chz4TOgU", "Observability Explained in 5 Minutes", "Connected Cookie"),
+            v("daGL_rL0l_0", "Azure Monitor vs Log Analytics vs Application Insights", "Joyjeet Majumdar"),
+            v("qqVXDpe2NZY", "Observability on Google Cloud: Cloud Logging and Monitoring", "multicloud architect"),
         ),
         "observability/slos" to listOf(v("NpE9nNmI9g4", "SLA vs SLO vs SLI: All You Need to Know", "Lightstep")),
 
-        "serverless/functions" to listOf(v("lDGAE9fpHpk", "How AWS Lambda Actually Works (Animated)", "CodeAnimated")),
+        "serverless/functions" to listOf(
+            v("lDGAE9fpHpk", "How AWS Lambda Actually Works (Animated)", "CodeAnimated"),
+            v("SUKVjo2kdCQ", "Azure Functions Explained: Triggers & Bindings", "Skilltech Club"),
+            v("V_fI2eAC5g4", "Cloud Run Functions Explained", "TechTrapture"),
+        ),
         "serverless/api-dynamo" to listOf(
             v("7bgUF6YESxA", "Build a CRUD REST API with Lambda, API Gateway & DynamoDB (Python)", "Tech with Hitch"),
             v("2WuLSLdgvDw", "REST API with API Gateway, Lambda & DynamoDB via the AWS CDK", "Coner Murphy"),
+            v("AL2rAmWFZjM", "Cloud Run in a Minute", "Google Cloud Tech"),
         ),
-        "serverless/events" to listOf(v("xErwDaOc-Gs", "What is a Message Queue?", "IBM Technology")),
+        "serverless/events" to listOf(
+            v("xErwDaOc-Gs", "What is a Message Queue?", "IBM Technology"),
+            v("qF5rLxejIM8", "Google Cloud Pub/Sub Explained: Topics & Subscriptions", "CodeFlow Daily"),
+        ),
 
-        "architecture/pillars" to listOf(v("MpDJ6TCWKjk", "What is the AWS Well-Architected Framework?", "Tech With Lucy")),
-        "architecture/ha-dr" to listOf(v("B7IL7AuOxFQ", "Disaster Recovery on AWS: RPO, RTO & DR Strategies", "Peace Of Code")),
+        "architecture/pillars" to listOf(
+            v("MpDJ6TCWKjk", "What is the AWS Well-Architected Framework?", "Tech With Lucy"),
+            v("FP2_0d82ju0", "Azure Well-Architected Framework Overview", "LA NET LTD"),
+        ),
+        "architecture/ha-dr" to listOf(
+            v("B7IL7AuOxFQ", "Disaster Recovery on AWS: RPO, RTO & DR Strategies", "Peace Of Code"),
+            v("94LDYjBhz5c", "Overview of Azure Site Recovery", "Microsoft Azure"),
+        ),
         "architecture/finops" to listOf(
             v("gWDTRf_kGHI", "FinOps Explained in 5 Minutes", "Anglepoint"),
             v("KW5Ny0I3T8E", "Savings Plans and Reserved Instances: Which Purchase Strategy?", "AWS Events"),

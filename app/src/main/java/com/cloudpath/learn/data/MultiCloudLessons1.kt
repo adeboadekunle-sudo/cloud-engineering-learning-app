@@ -113,47 +113,40 @@ val lessonPoliciesTags = newLesson("policies-tags-budgets", "Policies, tagging &
     )
 }
 
-val lessonIdentityMulti = newLesson("identity-multicloud", "Identity on Azure & Google Cloud, federation and secrets", 11) {
-    h("Microsoft Azure")
-    bullets(
-        "Microsoft Entra ID is the identity provider: users, groups, app registrations, MFA, Conditional Access.",
-        "Azure RBAC authorises actions on Azure resources: a role assignment = security principal + role definition + scope (management group, subscription, resource group or resource).",
-        "Managed identities (system- or user-assigned) give VMs, Functions and Container Apps an identity without secrets.",
-        "Entra roles (e.g. Global Administrator) manage the directory itself – separate from Azure RBAC roles (e.g. Contributor).",
-    )
-    code("bash", """
-        az role assignment create --assignee alice@contoso.com \
-          --role "Reader" --scope /subscriptions/<sub-id>/resourceGroups/rg-lab-01
-    """)
-    h("Google Cloud")
-    bullets(
-        "Principals: Google accounts, groups, service accounts, and federated identities.",
-        "Roles: basic (Owner/Editor/Viewer – too broad for production), predefined (e.g. roles/storage.objectViewer) and custom.",
-        "An allow policy binds principals to roles on a resource; bindings inherit down the hierarchy.",
-        "Service accounts are identities for workloads; attach them to VMs, Cloud Run or GKE (Workload Identity) instead of downloading keys.",
-    )
-    code("bash", """
-        gcloud projects add-iam-policy-binding learning-lab-01 \
-          --member="user:alice@example.com" --role="roles/viewer"
-    """)
+val lessonIdentityMulti = newLesson("identity-multicloud", "Federation, secrets & troubleshooting access", 11) {
+    p("""The previous lesson compared how AWS, Azure and Google Cloud model permissions. This one covers what you do with them day to day: connect external identities without keys, keep secrets out of code, and work out why a request was denied.""")
     h("Federation")
-    p("""Federation lets an external identity get short-lived cloud credentials without a stored secret: SSO for people (SAML/OIDC into IAM Identity Center, Entra ID or Cloud Identity) and OIDC for workloads – AWS IAM OIDC providers, Azure workload identity federation and Google Workload Identity Federation all let GitHub Actions or another cloud authenticate keylessly.""")
+    table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+        listOf("Workforce SSO", "IAM Identity Center (SAML/OIDC to your IdP)", "Microsoft Entra ID (is the IdP)", "Cloud Identity / Workforce Identity Federation"),
+        listOf("Workloads outside the cloud (CI, other clouds)", "IAM OIDC identity provider + role trust policy", "Workload identity federation (federated credential on an app or managed identity)", "Workload Identity Federation (pool + provider)"),
+        listOf("Trust condition example", "token.actions.githubusercontent.com:sub = repo:org/app:ref:refs/heads/main", "Subject: repo:org/app:ref:refs/heads/main", "attribute.repository == \"org/app\""),
+    ))
+    p("""In every case an external token (from GitHub Actions, another cloud or your IdP) is exchanged for short-lived cloud credentials – no stored keys.""")
     h("Secrets")
     bullets(
-        "AWS Secrets Manager / Parameter Store, Azure Key Vault, Google Secret Manager.",
-        "Grant workloads read access to specific secrets only; enable rotation where supported.",
+        "Store credentials in AWS Secrets Manager, Azure Key Vault or Google Secret Manager.",
+        "Grant each workload identity read access to only the secrets it needs.",
+        "Enable rotation where supported (built in for AWS databases; event-driven with Key Vault and Secret Manager).",
+        "Block keys at the source: SCPs or IAM policies denying access-key creation, Entra app credential policies, Google's Organization Policy to disable service account key creation.",
     )
     h("Troubleshooting a denied request")
     bullets(
-        "Read the exact error: which principal, which action, which resource.",
-        "AWS: find the AccessDenied event in CloudTrail; check identity policy, resource policy, SCPs and permission boundaries – an explicit deny anywhere wins.",
-        "Azure: check role assignments at every scope (az role assignment list --assignee …) and any deny assignments or Azure Policy denies in the Activity Log.",
-        "Google Cloud: use the Policy Troubleshooter and Cloud Audit Logs; check inherited bindings and any IAM deny policies or Organization Policy constraints.",
+        "Read the exact error: which principal, which action/permission, which resource.",
+        "AWS: find the AccessDenied event in CloudTrail and test with the IAM policy simulator; check identity and resource policies, permission boundaries and SCPs – an explicit deny anywhere wins.",
+        "Azure: list role assignments at every scope (az role assignment list --assignee <id> --all); check the Activity Log for Azure Policy denies; data-plane access (e.g. blobs) needs data roles like Storage Blob Data Reader, not just Contributor.",
+        "Google Cloud: run the Policy Troubleshooter (gcloud policy-troubleshoot iam …) and check Cloud Audit Logs; look for inherited bindings, IAM deny policies and Organization Policy constraints.",
     )
+    code("bash", """
+        aws iam simulate-principal-policy --policy-source-arn <ROLE_ARN> --action-names s3:PutObject --resource-arns <OBJECT_ARN>
+        az role assignment list --assignee <PRINCIPAL_ID> --all --output table
+        gcloud policy-troubleshoot iam //storage.googleapis.com/projects/_/buckets/<BUCKET> \
+          --principal-email=<SERVICE_ACCOUNT> --permission=storage.objects.create
+    """)
+    tip("A classic Azure gotcha: Owner or Contributor on a storage account manages the account but doesn't grant reading blobs with Entra ID – add a Storage Blob Data role.")
     takeaways(
-        "Azure: Entra ID authenticates; Azure RBAC authorises at a scope.",
-        "Google: roles bound to principals on resources, inherited down the hierarchy.",
-        "Prefer managed identities / service accounts / roles and federation over keys.",
+        "Federation exchanges external tokens for short-lived credentials on every cloud.",
+        "Secrets live in a vault and are read by workload identities.",
+        "Diagnose denials from the error, the audit log and each cloud's policy tools.",
     )
 }
 

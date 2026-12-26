@@ -8,560 +8,670 @@ import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.ui.graphics.Color
 
+/*
+ * Source lessons reused by the 16 modules. Each lesson teaches AWS, Microsoft Azure and
+ * Google Cloud side by side. Lesson ids are stable – they are progress keys.
+ */
+
 val cloudFundamentals = course(
-    "fundamentals", "AWS Cloud Fundamentals",
-    "How AWS works, how it's billed, and how to set up and use an account safely.",
-    Level.Beginner, Track.Foundations, Icons.Outlined.Cloud, Color(0xFFFF9900),
-    listOf("AWS service models", "Shared responsibility", "Regions & AZs", "AWS CLI"),
+    "fundamentals", "Cloud Fundamentals",
+    "How the major clouds work, how they're billed, and how to set up accounts safely.",
+    Level.Beginner, Track.Foundations, Icons.Outlined.Cloud, Color(0xFF2F6FED),
+    listOf("Service models", "Shared responsibility", "Regions & zones", "Cloud CLIs"),
 ) {
-    aws("EC2", "S3", "Lambda", "Elastic Beanstalk", "IAM Identity Center", "AWS CLI", "AWS Budgets", "AWS Organizations")
-    exam("AWS Certified Cloud Practitioner")
-    lesson("what-is-cloud", "What is AWS?", 6) {
-        p("""Amazon Web Services (AWS) is the largest public cloud provider. It offers more than 200 services – compute, storage, databases, networking, analytics, machine learning and more – delivered on demand over the internet with pay-as-you-go pricing. Instead of buying servers, you call an API (or click in the console) and AWS provisions capacity in seconds.""")
-        h("The six advantages of cloud (AWS's own framing)")
+    lesson("what-is-cloud", "What the cloud providers offer", 7) {
+        p("""AWS, Microsoft Azure and Google Cloud each offer hundreds of on-demand services – compute, storage, databases, networking, analytics and AI – delivered over the internet with pay-as-you-go pricing. You call an API (or click in a web console) and capacity appears in seconds.""")
+        h("Shared benefits")
         bullets(
-            "Trade fixed expense (CapEx) for variable expense (OpEx).",
-            "Benefit from massive economies of scale – AWS's buying power lowers your prices.",
-            "Stop guessing capacity – scale up and down with real demand.",
-            "Increase speed and agility – new resources are minutes away.",
-            "Stop spending money running and maintaining data centres.",
-            "Go global in minutes by deploying to AWS Regions worldwide.",
+            "Variable expense instead of up-front hardware purchases.",
+            "Elasticity – scale up and down with real demand instead of guessing capacity.",
+            "Speed – new environments in minutes.",
+            "Global reach – deploy to regions worldwide.",
+            "Economies of scale – the providers' size lowers unit prices.",
         )
-        h("Three ways to use AWS")
+        h("Where each provider stands out")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Known for", "Widest service range, mature ecosystem", "Microsoft integration (Entra ID, Windows, SQL Server, Microsoft 365)", "Data analytics, Kubernetes, AI, global network"),
+            listOf("Web console", "AWS Management Console", "Azure portal", "Google Cloud console"),
+            listOf("CLI", "aws", "az", "gcloud"),
+            listOf("Native IaC", "CloudFormation / CDK", "Bicep / ARM", "Infrastructure Manager (Terraform)"),
+        ))
+        h("Three ways to work – on every cloud")
         bullets(
-            "AWS Management Console – the web UI; great for learning and exploring.",
-            "AWS CLI and SDKs – script and automate everything (Python boto3, JavaScript, Go, Java…).",
-            "Infrastructure as Code – CloudFormation, CDK or Terraform define resources in files you version in Git.",
+            "Console – the web UI; ideal for learning and exploring.",
+            "CLI and SDKs – script and automate everything.",
+            "Infrastructure as code – define resources in files you review and version in Git.",
         )
-        tip("A professional AWS engineer uses the console to explore, but builds everything real with code. You'll do the same in this path.")
+        code("bash", """
+            aws ec2 describe-regions --output table      # AWS
+            az account list-locations --output table      # Azure
+            gcloud compute regions list                   # Google Cloud
+        """)
+        tip("Every action on every cloud is an API call. Consoles, CLIs and IaC tools all use the same APIs – which is why automation is always possible.")
         takeaways(
-            "AWS = on-demand IT resources with pay-as-you-go pricing.",
-            "Everything in AWS is an API call – console, CLI, SDK and IaC all use the same APIs.",
-            "Elasticity and global reach are the core benefits.",
+            "All three provide on-demand, metered IT services with the same core building blocks.",
+            "Learn the console to explore, the CLI to automate and IaC to build for real.",
         )
     }
-    lesson("service-models", "IaaS, PaaS, SaaS & serverless on AWS", 7) {
-        p("""AWS services sit at different levels of abstraction. The more AWS manages, the less operational work you carry – and the less low-level control you have.""")
-        table("Model", "You manage", "AWS examples",
-            rows = listOf(
-                listOf("IaaS", "OS, runtime, apps, data", "Amazon EC2, EBS, VPC"),
-                listOf("PaaS", "Your app and data", "Elastic Beanstalk, RDS, ECS on Fargate"),
-                listOf("Serverless / FaaS", "Function code only", "AWS Lambda, DynamoDB, API Gateway"),
-                listOf("SaaS", "Your users and data", "Amazon WorkMail, Amazon Connect, QuickSight"),
-            ))
-        h("Choosing on AWS")
+    lesson("service-models", "IaaS, PaaS, SaaS & serverless", 8) {
+        p("""Cloud services sit at different levels of abstraction. The more the provider manages, the less operational work you carry – and the less low-level control you have.""")
+        table("Model", "You manage", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("IaaS", "OS, runtime, app, data", "EC2", "Virtual Machines", "Compute Engine"),
+            listOf("PaaS", "App and data", "Elastic Beanstalk", "App Service", "App Engine"),
+            listOf("Containers (serverless)", "Container image", "ECS on Fargate", "Container Apps", "Cloud Run"),
+            listOf("Functions (FaaS)", "Function code", "Lambda", "Azure Functions", "Cloud Run functions"),
+            listOf("SaaS", "Users and data", "Amazon WorkMail", "Microsoft 365", "Google Workspace"),
+        ))
+        h("Choosing a model")
         bullets(
-            "EC2 when you need full OS control, special agents or lift-and-shift of existing software.",
-            "ECS on Fargate or Elastic Beanstalk to run apps/containers without patching servers.",
-            "Lambda for event-driven or spiky workloads – pay only per request and duration.",
-            "Managed databases (RDS, Aurora, DynamoDB) instead of databases you install on EC2.",
+            "VMs when you need full OS control, special agents or lift-and-shift of existing software.",
+            "PaaS or serverless containers to ship code without patching servers – a strong default for web apps on any cloud.",
+            "Functions for event-driven or spiky workloads billed per request.",
+            "Managed databases (RDS, Azure SQL, Cloud SQL) rather than installing databases on VMs.",
+            "SaaS when the capability isn't your differentiator (email, CRM).",
         )
-        tip("A common AWS exam theme: prefer the most managed service that meets the requirements – it lowers operational overhead.")
+        tip("Certification exams on all three clouds reward the same instinct: choose the most managed service that meets the requirements.")
         takeaways(
-            "EC2 = IaaS; Beanstalk/Fargate/RDS = platform services; Lambda = serverless.",
-            "More managed → less undifferentiated heavy lifting.",
+            "Every cloud offers the full ladder from VMs to SaaS.",
+            "More managed = less operational overhead, less low-level control.",
         )
     }
-    lesson("shared-responsibility", "The AWS shared responsibility model", 7) {
-        p("""AWS describes security as shared: AWS is responsible for security OF the cloud; you are responsible for security IN the cloud.""")
-        table("AWS (of the cloud)", "You (in the cloud)", rows = listOf(
-            listOf("Physical data centres & staff", "IAM users, roles and policies"),
-            listOf("Hardware, network, hypervisor", "Security groups and NACLs"),
-            listOf("Managed service infrastructure", "Guest OS patching on EC2"),
-            listOf("Global network backbone", "Data encryption choices & key policies"),
+    lesson("shared-responsibility", "The shared responsibility model", 7) {
+        p("""All three providers use the same model: the provider secures the cloud itself; you secure what you put in it and how you configure it.""")
+        table("Provider secures", "You secure", rows = listOf(
+            listOf("Data centres, staff, physical access", "Identities, roles and permissions"),
+            listOf("Hardware, network, hypervisor", "Firewall rules and network exposure"),
+            listOf("Managed service infrastructure", "Guest OS patching on VMs"),
+            listOf("Global backbone", "Your data, encryption choices and keys"),
         ))
         h("How it shifts by service")
         bullets(
-            "EC2 (IaaS): you patch the OS, configure the firewall and install agents.",
-            "RDS: AWS patches the database engine and OS; you manage users, network access and backups settings.",
-            "Lambda / S3 / DynamoDB: AWS runs all infrastructure; you control IAM, data and configuration.",
+            "VMs (EC2, Azure VMs, Compute Engine): you patch the OS, configure the firewall and install agents.",
+            "Managed databases (RDS, Azure SQL Database, Cloud SQL): the provider patches the engine and OS; you manage users, network access and backup settings.",
+            "Serverless (Lambda/Functions/Cloud Run, S3/Blob/Cloud Storage): the provider runs all infrastructure; you control identity, data and configuration.",
+            "SaaS: you manage users, access and data.",
         )
-        h("Deployment models")
+        h("Each provider's wording")
         bullets(
-            "Cloud-native – everything on AWS.",
-            "Hybrid – AWS connected to on-premises via Site-to-Site VPN or Direct Connect; AWS Outposts brings AWS racks on-site.",
-            "Multi-cloud – AWS alongside other providers.",
+            "AWS: security OF the cloud (AWS) vs security IN the cloud (customer).",
+            "Microsoft: responsibility shifts from you to Microsoft as you move from on-premises → IaaS → PaaS → SaaS; information, devices and accounts are always yours.",
+            "Google: 'shared fate' – Google adds secure defaults, blueprints and guidance on top of shared responsibility.",
         )
-        tip("Most AWS security incidents are customer misconfigurations: public S3 buckets, leaked access keys, overly broad IAM policies or security groups open to 0.0.0.0/0.")
+        tip("Most cloud breaches on every platform are customer misconfigurations: public buckets, leaked keys, overly broad roles or firewalls open to the internet.")
         takeaways(
-            "AWS secures the cloud; you secure what you put in it.",
-            "The more managed the service, the smaller your share.",
-            "IAM and data protection are always yours.",
+            "Provider secures the platform; you secure identities, data and configuration.",
+            "The more managed the service, the smaller your share – but identity and data are always yours.",
         )
     }
-    lesson("global-infra", "AWS Regions, Availability Zones & edge", 6) {
+    lesson("global-infra", "Regions, zones & the edge", 7) {
+        p("""Every provider organises infrastructure into regions (geographic areas) that contain multiple isolated zones (one or more data centres with independent power, cooling and networking), plus an edge network close to users.""")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Geography", "Region (e.g. eu-west-2)", "Region (e.g. uksouth)", "Region (e.g. europe-west2)"),
+            listOf("Isolated location", "Availability Zone (eu-west-2a)", "Availability zone (zone 1, 2, 3)", "Zone (europe-west2-a)"),
+            listOf("Extras", "Local Zones, Wavelength", "Region pairs, Extended Zones", "Dual- and multi-regions for storage"),
+            listOf("Edge", "CloudFront / Route 53 PoPs", "Front Door / CDN PoPs", "Google edge PoPs and private backbone"),
+        ))
+        h("How they differ")
         bullets(
-            "Region – a separate geographic area (e.g. eu-west-2 London, us-east-1 N. Virginia). Data stays in a Region unless you move it.",
-            "Availability Zone (AZ) – one or more discrete data centres with independent power, cooling and networking. Regions have multiple AZs (typically three or more), linked by low-latency fibre.",
-            "Local Zones & Wavelength – AWS infrastructure close to large cities or inside 5G networks for single-digit-millisecond latency.",
-            "Edge locations – hundreds of points of presence used by CloudFront (CDN), Route 53 (DNS) and Global Accelerator.",
+            "Azure pairs many regions for staged platform updates and geo-redundant storage replication.",
+            "Google resources are explicitly zonal, regional or global – a VPC network, for example, is global.",
+            "AWS zone names are mapped per account (your eu-west-2a may not be someone else's), so use zone IDs when coordinating across accounts.",
         )
-        h("How to choose a Region")
-        bullets(
-            "Compliance & data residency requirements.",
-            "Proximity to users (latency).",
-            "Service availability – new services often launch in us-east-1 first.",
-            "Pricing – the same instance can cost different amounts per Region.",
-        )
+        h("Choosing a region")
+        bullets("Compliance and data residency", "Latency to users", "Service availability – not every service is in every region", "Price – varies by region")
         code("bash", """
-            aws ec2 describe-regions --query 'Regions[].RegionName' --output table
-            aws ec2 describe-availability-zones --region eu-west-2 \
-              --query 'AvailabilityZones[].ZoneName'
+            aws ec2 describe-availability-zones --region eu-west-2 --output table
+            az account list-locations --query "[?name=='uksouth']" --output table
+            gcloud compute zones list --filter="region:europe-west2"
         """)
-        tip("Design for failure: run production in at least two AZs. Some services (S3, DynamoDB, Lambda) are multi-AZ by default; with EC2 and RDS you must choose it.")
+        tip("Design for failure: run production in at least two zones. Some services are zone-redundant by default (object storage, many serverless services); with VMs and many databases you must choose it.")
         takeaways(
-            "Region → multiple AZs → data centres.",
-            "Multi-AZ is the baseline for high availability on AWS.",
-            "Choose Regions by compliance, latency, services and cost.",
+            "Region → zones → data centres, on all three clouds.",
+            "Multi-zone is the baseline for high availability everywhere.",
         )
     }
-    lesson("aws-account", "Your AWS account, CLI & billing safety", 9) {
-        p("""Set up your account the way professionals do before building anything. This is also what Project 3 asks you to automate.""")
-        h("Secure the account")
+    lesson("aws-account", "Cloud accounts, CLIs & billing safety", 10) {
+        p("""Before building anything, set up secure access and spending protection. The steps are the same on every cloud; only the names differ.""")
+        h("1. Protect the most powerful identities")
         bullets(
-            "Root user: enable MFA, delete any root access keys, and use root only for the few tasks that require it.",
-            "Enable IAM Identity Center and create your own user with permission sets (AdministratorAccess for setup, ReadOnlyAccess day to day).",
-            "For multiple environments use AWS Organizations: separate accounts for dev, staging and prod, governed by Service Control Policies (SCPs).",
+            "AWS: enable MFA on the root user, delete any root access keys and use root only for the few tasks that require it.",
+            "Azure: protect Global Administrator and subscription Owner accounts with MFA and Privileged Identity Management (just-in-time elevation).",
+            "Google Cloud: protect super administrators and Organization Administrators with 2-Step Verification and keep their number small.",
         )
-        h("Install and configure the AWS CLI (v2)")
+        h("2. Use single sign-on for daily work")
+        bullets(
+            "AWS: IAM Identity Center with permission sets.",
+            "Azure: Microsoft Entra ID accounts with role assignments.",
+            "Google Cloud: Cloud Identity / Google Workspace accounts (or Workforce Identity Federation) with IAM roles.",
+        )
+        h("3. Install and sign in to the CLIs")
         code("bash", """
-            aws configure sso            # one-time: start URL, region, account, role
-            aws sso login --profile dev  # get short-lived credentials
-            aws sts get-caller-identity --profile dev
-            export AWS_PROFILE=dev       # use it for the session
-            aws s3 ls
+            # AWS – short-lived SSO credentials
+            aws configure sso
+            aws sso login --profile dev && aws sts get-caller-identity --profile dev
+
+            # Azure
+            az login
+            az account set --subscription "<SUBSCRIPTION_ID>" && az account show
+
+            # Google Cloud
+            gcloud auth login
+            gcloud config set project <PROJECT_ID> && gcloud config list
         """)
-        h("Never get a surprise bill")
+        h("4. Never get a surprise bill")
         bullets(
-            "Create an AWS Budget with email alerts (e.g. at 80% and 100% of a small monthly amount).",
-            "Turn on Cost Anomaly Detection.",
-            "Use the AWS Free Tier / credits where available, and tag resources so you know what to delete.",
-            "Tear down lab resources (NAT gateways, load balancers, EKS clusters and RDS bill hourly).",
+            "Create a budget with alerts: AWS Budgets, Azure Cost Management budgets, Google Cloud Billing budgets.",
+            "Turn on anomaly alerts: AWS Cost Anomaly Detection, Azure cost anomaly alerts, Google Cloud cost anomaly detection.",
+            "Use free tiers and trial credits deliberately, tag/label everything, and delete lab resources – NAT gateways, load balancers, Kubernetes clusters and databases bill hourly.",
         )
-        tip("Never create long-lived IAM user access keys for yourself. Identity Center gives the CLI short-lived credentials that expire automatically.")
+        tip("Never create long-lived access keys for yourself. aws sso login, az login and gcloud auth login all give short-lived credentials.")
         takeaways(
-            "MFA on root, SSO (Identity Center) for daily access.",
-            "aws configure sso + aws sso login = keyless CLI access.",
-            "Budgets and anomaly detection on day one.",
+            "Lock down the top-level admins first.",
+            "Use SSO and the CLIs' interactive login – no stored keys.",
+            "Budgets and anomaly alerts on day one, on every cloud.",
         )
     }
-    q("Which AWS service is an example of IaaS?", "Amazon EC2", "AWS Lambda", "Amazon WorkMail", "Amazon QuickSight", answer = 0,
-        why = "EC2 provides virtual machines – you manage the OS and everything above it.")
-    q("Under the shared responsibility model, who patches the guest OS on an EC2 instance?", "AWS", "The customer", "Nobody", "The hardware vendor", answer = 1,
-        why = "On EC2 the guest OS is the customer's responsibility. On RDS or Lambda, AWS handles it.")
-    q("What is an AWS Availability Zone?", "A CloudFront cache", "One or more isolated data centres within a Region", "A billing account", "A VPC subnet", answer = 1,
-        why = "AZs are physically separate facilities in a Region with independent power and networking.")
-    q("What's the recommended way to give the AWS CLI credentials for your own daily work?", "Root access keys", "A long-lived IAM user key in ~/.aws", "IAM Identity Center (aws configure sso)", "Hard-code keys in scripts", answer = 2,
-        why = "Identity Center issues short-lived credentials, so nothing long-lived can leak.")
-    q("Which service alerts you when spend exceeds a threshold you set?", "AWS Budgets", "Amazon Inspector", "AWS Config", "Amazon Macie", answer = 0,
-        why = "AWS Budgets sends alerts on actual or forecasted cost and usage.")
-    q("Which advantage of cloud lets you avoid buying servers for peak load?", "Stop guessing capacity", "Economies of scale", "Go global in minutes", "Variable expense", answer = 0,
-        why = "Elastic scaling means you provision for actual demand, not a forecast peak.")
+    q("Which list contains only IaaS virtual machine services?", "EC2, Azure Virtual Machines, Compute Engine", "Lambda, Azure Functions, Cloud Run functions", "S3, Blob Storage, Cloud Storage", "Microsoft 365, Google Workspace, WorkMail", answer = 0,
+        why = "EC2, Azure VMs and Compute Engine are the IaaS VM services of the three clouds.")
+    q("On a cloud virtual machine, who patches the guest operating system?", "The cloud provider", "The customer", "Nobody", "The hardware vendor", answer = 1,
+        why = "On IaaS VMs the guest OS is the customer's responsibility on all three clouds.")
+    q("What do AWS, Azure and Google Cloud call isolated locations within a region?", "Edge PoPs", "Availability Zones / availability zones / zones", "Projects", "Subnets", answer = 1,
+        why = "Each region contains multiple isolated zones with independent power and networking.")
+    q("What's the recommended way to get CLI credentials for your own daily work?", "Root or owner access keys", "Long-lived keys in a config file", "Interactive SSO login (aws sso login, az login, gcloud auth login)", "Hard-coded keys in scripts", answer = 2,
+        why = "Interactive login issues short-lived credentials, so nothing long-lived can leak.")
+    q("Which features alert you when spending passes a threshold?", "AWS Budgets, Azure Cost Management budgets, Cloud Billing budgets", "CloudTrail, Activity Log, Audit Logs", "IAM, Entra ID, Cloud IAM", "S3, Blob, Cloud Storage", answer = 0,
+        why = "Each provider's budgets feature sends alerts on actual or forecast spend.")
+    q("Which cloud benefit lets you avoid buying servers for peak load?", "Stop guessing capacity (elasticity)", "Economies of scale", "Global reach", "Shared responsibility", answer = 0,
+        why = "Elastic scaling means you provision for actual demand.")
 }
 
 val linuxCourse = course(
-    "linux", "Linux on Amazon EC2",
-    "Command-line and scripting skills for running Linux servers on AWS.",
+    "linux", "Linux on Cloud VMs",
+    "Command-line and scripting skills for running Linux servers on any cloud.",
     Level.Beginner, Track.Foundations, Icons.Outlined.Terminal, Color(0xFF0F9D8A),
-    listOf("Amazon Linux 2023", "Permissions", "systemd", "Bash + AWS CLI"),
+    listOf("Linux filesystem", "Permissions", "systemd", "Bash + cloud CLIs"),
 ) {
-    aws("EC2", "Amazon Linux 2023", "Systems Manager (Session Manager, Run Command)", "EC2 user data", "CloudWatch agent")
-    exam("AWS Certified Cloud Practitioner · AWS operations Associate exam")
-    lesson("fs-perms", "Linux filesystem & permissions on EC2", 8) {
-        p("""Most EC2 instances run Linux. Amazon Linux 2023 (AL2023) is AWS's own distribution: it uses dnf for packages, systemd for services and is tuned for EC2. Ubuntu and Red Hat are also common choices.""")
+    lesson("fs-perms", "Linux filesystem & permissions on cloud VMs", 9) {
+        p("""Most cloud VMs and nearly all containers run Linux. The skills are identical on every cloud; only the images and default users differ.""")
+        table("", "AWS EC2", "Azure VMs", "Google Compute Engine", rows = listOf(
+            listOf("Provider-tuned distro", "Amazon Linux 2023 (dnf)", "Azure Linux (mainly container hosts)", "Container-Optimized OS (containers only)"),
+            listOf("Common general images", "Ubuntu, RHEL, Debian", "Ubuntu, RHEL, Debian", "Debian, Ubuntu, RHEL, Rocky"),
+            listOf("Default login user", "ec2-user / ubuntu", "The admin user you choose", "Your user via OS Login or SSH keys in metadata"),
+        ))
         h("Key locations")
         bullets(
             "/etc – configuration (e.g. /etc/nginx/nginx.conf)",
-            "/var/log – logs; on AL2023 most service logs are in the systemd journal",
-            "/home/ec2-user (AL2023) or /home/ubuntu – the default user's home",
-            "/var/lib/cloud – cloud-init data, including your user-data script output",
+            "/var/log – logs (many services log to the systemd journal instead)",
+            "/home/<user> – home directories",
+            "/var/lib/cloud – cloud-init data on EC2 and Azure (and many Google images) including your startup script output",
         )
         h("Permissions")
-        p("""Every file has an owner, group and read (4), write (2), execute (1) bits for owner, group and others.""")
+        p("""Every file has an owner, group and read (4), write (2) and execute (1) bits for owner, group and others.""")
         code("bash", """
-            ls -l app.sh              # -rwxr-x--- 1 ec2-user web app.sh
-            chmod 750 app.sh          # owner rwx, group r-x, others none
-            sudo chown ec2-user:web app.sh
-            sudo dnf install -y nginx # AL2023 package manager
-            chmod 400 my-key.pem      # SSH refuses keys others can read
+            ls -l app.sh               # -rwxr-x--- 1 deploy web app.sh
+            chmod 750 app.sh           # owner rwx, group r-x, others none
+            sudo chown deploy:web app.sh
+            sudo apt-get install -y nginx   # Debian/Ubuntu  (dnf on Amazon Linux/RHEL)
+            chmod 400 my-key.pem       # SSH refuses private keys others can read
         """)
-        tip("On AWS you rarely need SSH at all – Systems Manager Session Manager gives a shell through IAM, with no open port 22 and every session logged.")
+        h("Shell access without open SSH ports")
+        bullets(
+            "AWS: Systems Manager Session Manager (IAM-controlled, logged).",
+            "Azure: Azure Bastion, or Microsoft Entra ID login for Linux VMs.",
+            "Google Cloud: Identity-Aware Proxy (IAP) TCP forwarding with OS Login.",
+        )
+        code("bash", """
+            aws ssm start-session --target i-0abc123def456
+            az network bastion ssh -n bastion-lab -g rg-lab-01 --target-resource-id <VM_ID> --auth-type AAD
+            gcloud compute ssh vm-web --zone europe-west2-a --tunnel-through-iap
+        """)
         takeaways(
-            "Amazon Linux 2023 uses dnf and systemd.",
+            "Linux skills are portable across all clouds.",
             "Permissions = owner/group/other × read/write/execute.",
-            "Prefer Session Manager over SSH keys.",
+            "Prefer Session Manager, Bastion or IAP over SSH exposed to the internet.",
         )
     }
-    lesson("processes", "Services, user data & Systems Manager", 8) {
-        p("""Long-running software (web servers, agents) runs as systemd services. On EC2 you configure instances automatically at first boot with user data, and operate fleets with AWS Systems Manager.""")
+    lesson("processes", "Services, startup scripts & fleet management", 9) {
+        p("""Long-running software runs as systemd services. On every cloud you configure VMs automatically at first boot with a startup script, and manage fleets with the provider's operations service.""")
         code("bash", """
             #!/bin/bash
-            # EC2 user data – runs once as root at first boot
-            dnf install -y nginx
+            # Works as EC2 user data, Azure custom data (cloud-init) or a Google startup script
+            apt-get update && apt-get install -y nginx
             systemctl enable --now nginx
-            echo "<h1>Hello from $(hostname -f)</h1>" > /usr/share/nginx/html/index.html
+            echo "<h1>Hello from $(hostname)</h1>" > /var/www/html/index.html
         """)
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Boot script", "User data (runs at first boot)", "Custom data via cloud-init (first boot) / Custom Script Extension", "startup-script metadata (runs every boot)"),
+            listOf("Pass it at creation", "aws ec2 run-instances --user-data file://init.sh", "az vm create --custom-data init.sh", "gcloud compute instances create --metadata-from-file=startup-script=init.sh"),
+            listOf("Fleet operations", "Systems Manager (Run Command, Patch Manager)", "Azure Update Manager, Run Command, Automation", "VM Manager (OS Config, patch jobs)"),
+            listOf("Agent", "SSM agent", "Azure VM agent (+ Azure Monitor Agent)", "Guest agent (+ Ops Agent)"),
+        ))
         code("bash", """
             systemctl status nginx
             journalctl -u nginx --since "10 min ago"
-            ss -tlnp                       # what is listening?
-            df -h && free -m               # disk and memory
-            sudo cat /var/log/cloud-init-output.log   # did user data succeed?
+            ss -tlnp                         # what is listening?
+            df -h && free -m                 # disk and memory
+            sudo cat /var/log/cloud-init-output.log   # did the boot script work? (cloud-init images)
         """)
-        h("Systems Manager essentials")
-        bullets(
-            "Session Manager – browser/CLI shell with IAM auth and audit logging.",
-            "Run Command – run a script on 1 or 1,000 instances by tag.",
-            "Patch Manager – scheduled OS patching with compliance reports.",
-            "Parameter Store – configuration and secrets for your instances.",
-            "Instances need the SSM agent (pre-installed on AL2023) and an instance profile with AmazonSSMManagedInstanceCore.",
-        )
+        tip("Remember the behaviour difference: Google startup scripts run on every boot, so make them idempotent; EC2 user data and Azure custom data run on first boot by default.")
         takeaways(
             "systemctl manages services; journalctl reads their logs.",
-            "User data bootstraps instances automatically at first boot.",
-            "Systems Manager operates fleets without SSH.",
+            "Bootstrap VMs with user data, custom data or startup scripts.",
+            "Use the provider's fleet tools to patch and run commands at scale.",
         )
     }
-    lesson("bash", "Bash scripting with the AWS CLI", 9) {
-        p("""Bash + AWS CLI + jq is the quickest way to automate AWS tasks: reports, clean-ups, backups and bootstrap scripts.""")
+    lesson("bash", "Bash scripting with the aws, az & gcloud CLIs", 10) {
+        p("""Bash plus a cloud CLI plus jq is the fastest way to automate cloud tasks: reports, clean-ups, backups and checks. Each CLI can output JSON and filter results.""")
+        table("", "aws", "az", "gcloud", rows = listOf(
+            listOf("Filter output", "--query (JMESPath)", "--query (JMESPath)", "--filter and --format"),
+            listOf("Output formats", "json, text, table, yaml", "json, tsv, table, yaml", "json, text, table, yaml, csv"),
+            listOf("Default scope", "AWS_PROFILE / AWS_REGION", "az account set --subscription", "gcloud config set project / region"),
+        ))
+        h("The same report on three clouds: running VMs")
         code("bash", """
             #!/usr/bin/env bash
             set -euo pipefail
 
-            REGION=${'$'}{AWS_REGION:-eu-west-2}
+            echo "AWS:"
+            aws ec2 describe-instances --filters Name=instance-state-name,Values=running \
+              --query 'Reservations[].Instances[].[InstanceId,InstanceType]' --output text
 
-            # List running instances that are missing an "owner" tag
-            aws ec2 describe-instances --region "${'$'}REGION" \
-              --filters Name=instance-state-name,Values=running \
-              --query 'Reservations[].Instances[].{id:InstanceId,tags:Tags}' --output json |
-            jq -r '.[] | select((.tags // []) | map(.Key) | index("owner") | not) | .id' |
-            while read -r id; do
-              echo "Untagged: ${'$'}id"
-            done
+            echo "Azure:"
+            az vm list -d --query "[?powerState=='VM running'].[name,hardwareProfile.vmSize]" --output tsv
+
+            echo "Google Cloud:"
+            gcloud compute instances list --filter="status=RUNNING" --format="value(name,machineType.basename())"
         """)
         bullets(
-            "--query uses JMESPath to filter output server-side of the CLI; jq handles complex JSON.",
-            "--output table|json|text – use text or json in scripts, table for humans.",
-            "set -euo pipefail stops on the first error; always quote \"\$VARS\".",
-            "Use --dry-run on EC2 commands to test permissions without changing anything.",
+            "set -euo pipefail stops at the first error; always quote \"\$VARIABLES\".",
+            "Output JSON and pipe to jq for complex processing on any CLI.",
+            "Run scripts with a workload identity (IAM role, managed identity, service account) – the CLIs pick up credentials automatically.",
+            "Preview destructive commands: aws --dry-run (EC2), az what-if for deployments, gcloud --quiet only after testing.",
         )
-        tip("Run scripts from an instance or CI job with an IAM role – the CLI picks up temporary credentials automatically. No keys in scripts.")
+        tip("All three CLIs are pre-installed and pre-authenticated in the browser shells: AWS CloudShell, Azure Cloud Shell and Google Cloud Shell – perfect for practice.")
         takeaways(
-            "AWS CLI + --query + jq automates most daily tasks.",
-            "Fail fast with set -euo pipefail.",
-            "Use roles, not keys, for scripts.",
+            "aws and az filter with JMESPath (--query); gcloud uses --filter/--format.",
+            "Fail fast with set -euo pipefail and use workload identities, not keys.",
         )
     }
-    q("Which package manager does Amazon Linux 2023 use?", "apt", "dnf", "pacman", "zypper", answer = 1,
-        why = "AL2023 is Fedora-based and uses dnf.")
-    q("What runs once as root when an EC2 instance first boots?", "Launch template tags", "User data", "Instance metadata", "AMI description", answer = 1,
-        why = "User data scripts are executed by cloud-init at first boot.")
-    q("How can you get a shell on an instance without opening port 22?", "EC2 Image Builder", "Systems Manager Session Manager", "AWS Config", "Elastic IP", answer = 1,
-        why = "Session Manager connects via the SSM agent using IAM, with no inbound ports.")
-    q("Which IAM managed policy lets an instance register with Systems Manager?", "AmazonS3ReadOnlyAccess", "AmazonSSMManagedInstanceCore", "AdministratorAccess", "CloudWatchLogsFullAccess", answer = 1,
-        why = "AmazonSSMManagedInstanceCore grants the core permissions the SSM agent needs.")
-    q("Which AWS CLI option filters output using JMESPath?", "--filter", "--query", "--select", "--jq", answer = 1,
-        why = "--query applies a JMESPath expression to the response.")
+    q("Which statement about Linux skills in the cloud is true?", "Each cloud needs a different Linux skill set", "Core Linux skills transfer across AWS, Azure and Google Cloud", "Cloud VMs don't run Linux", "Only containers use Linux", answer = 1,
+        why = "The OS is the same; only images, default users and agents differ.")
+    q("What runs a script automatically when a cloud VM boots?", "Instance tags", "User data / custom data / startup-script metadata", "A firewall rule", "The VM's DNS name", answer = 1,
+        why = "EC2 user data, Azure custom data (cloud-init) and Google startup scripts bootstrap VMs.")
+    q("How can you get a shell on a VM without exposing SSH to the internet?", "Open port 22 to 0.0.0.0/0", "Session Manager, Azure Bastion or IAP TCP forwarding", "Give the VM a public IP", "Disable the firewall", answer = 1,
+        why = "Each cloud offers identity-controlled shell access without open inbound ports.")
+    q("Which boot script runs on every boot by default?", "EC2 user data", "Azure custom data", "Google Cloud startup-script metadata", "None of them", answer = 2,
+        why = "Google startup scripts run on each boot; EC2 user data and Azure custom data run on first boot by default.")
+    q("Which CLI uses --filter and --format rather than --query to shape output?", "aws", "az", "gcloud", "kubectl", answer = 2,
+        why = "aws and az use JMESPath --query; gcloud uses --filter and --format.")
 }
 
 val networkingCourse = course(
-    "networking", "Amazon VPC Networking",
-    "Design secure, well-structured networks with Amazon VPC, ELB and Route 53.",
+    "networking", "Cloud Networking",
+    "Design secure virtual networks with load balancing and DNS on any cloud.",
     Level.Intermediate, Track.Infrastructure, Icons.Outlined.Hub, Color(0xFF8C4FFF),
-    listOf("VPC & CIDR design", "Routing & gateways", "ELB", "Route 53"),
+    listOf("CIDR design", "VPC / VNet", "Load balancing", "DNS"),
 ) {
-    aws("Amazon VPC", "Internet Gateway", "NAT Gateway", "VPC endpoints", "Transit Gateway", "Elastic Load Balancing", "Route 53", "CloudFront")
-    exam("AWS Certified Solutions Architect – Associate")
-    lesson("cidr", "VPC CIDRs & subnet sizing", 9) {
-        p("""A VPC needs an IPv4 CIDR block between /16 (65,536 addresses) and /28 (16 addresses). You carve it into subnets, and each subnet lives in exactly one Availability Zone.""")
-        table("CIDR", "Addresses", "Usable in AWS", "Typical use",
-            rows = listOf(
-                listOf("/16", "65,536", "–", "Whole VPC"),
-                listOf("/20", "4,096", "4,091", "Large subnet (EKS)"),
-                listOf("/24", "256", "251", "Standard subnet"),
-                listOf("/28", "16", "11", "Smallest subnet"),
-            ))
-        p("""AWS reserves 5 addresses in every subnet: the network address, the VPC router (.1), DNS (.2), one reserved for future use (.3) and the broadcast address. Use private RFC 1918 ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16).""")
-        tip("Plan for growth and connectivity: never overlap CIDRs with other VPCs or on-premises networks you may connect later – overlapping VPCs cannot be peered. Amazon VPC IPAM can allocate ranges centrally.")
+    lesson("cidr", "IP addressing, CIDR & subnet sizing", 9) {
+        p("""Every resource in a cloud network gets an IP address. CIDR notation describes a block of addresses: the number after the slash is how many leading bits are fixed. Smaller suffix = bigger block.""")
+        table("CIDR", "Addresses", "Typical use", rows = listOf(
+            listOf("/16", "65,536", "Whole network"),
+            listOf("/20", "4,096", "Large subnet (Kubernetes)"),
+            listOf("/24", "256", "Standard subnet"),
+            listOf("/28", "16", "Small subnet"),
+        ))
+        h("Platform rules")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Network address space", "VPC: /16 to /28", "VNet: one or more address spaces", "VPC has no range; each subnet has its own"),
+            listOf("Subnet scope", "One Availability Zone", "Whole region", "Whole region"),
+            listOf("Reserved per subnet", "5 addresses", "5 addresses", "4 addresses"),
+            listOf("Resize a subnet", "No – recreate it", "Only when it has no resources", "Yes – expand the primary range"),
+        ))
+        p("""Use private RFC 1918 ranges inside cloud networks: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16.""")
+        tip("Plan address space centrally (AWS VPC IPAM, Azure Virtual Network Manager IPAM, or a simple spreadsheet) and never overlap ranges you may connect later – overlapping networks can't be peered.")
         takeaways(
-            "VPC size: /16 to /28; subnets map to one AZ.",
-            "AWS reserves 5 IPs per subnet.",
-            "Avoid overlapping CIDRs across VPCs and on-prem.",
+            "Smaller suffix = larger network.",
+            "AWS subnets are zonal; Azure and Google subnets are regional.",
+            "AWS and Azure reserve 5 IPs per subnet; Google reserves 4.",
         )
     }
-    lesson("vpc", "VPC components: gateways, routes & endpoints", 10) {
-        bullets(
-            "Internet Gateway (IGW) – attaches to the VPC; a subnet is public when its route table sends 0.0.0.0/0 to the IGW.",
-            "NAT Gateway – lives in a public subnet; lets private subnets reach the internet outbound only. Deploy one per AZ for resilience (it is billed hourly + per GB).",
-            "Route tables – associated with subnets; the most specific route wins.",
-            "VPC endpoints – private access to AWS services without the internet: Gateway endpoints (S3, DynamoDB – free) and Interface endpoints/PrivateLink (most other services).",
-            "VPC peering – connect two VPCs (non-transitive). Transit Gateway – hub that connects many VPCs and on-prem networks.",
-            "Site-to-Site VPN / Direct Connect – hybrid connectivity to on-premises.",
-        )
-        h("Classic three-tier VPC")
-        code("text", """
-            VPC 10.0.0.0/16                  eu-west-2a          eu-west-2b
-            public  (ALB, NAT GW)            10.0.0.0/24         10.0.1.0/24    0.0.0.0/0 → IGW
-            app     (EC2 / ECS / EKS)        10.0.10.0/24        10.0.11.0/24   0.0.0.0/0 → NAT GW
-            data    (RDS, ElastiCache)       10.0.20.0/24        10.0.21.0/24   local only
-            + S3 gateway endpoint on app/data route tables
-        """)
+    lesson("vpc", "Virtual networks, routing & gateways", 11) {
+        p("""A virtual network is your isolated private network in the cloud: AWS VPC, Azure Virtual Network (VNet) and Google Cloud VPC. You divide it into subnets and control traffic with routes and firewall rules.""")
+        table("Component", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Network", "VPC (regional)", "VNet (regional)", "VPC (global)"),
+            listOf("Internet access", "Internet Gateway + route 0.0.0.0/0", "Default system routes to the internet", "Default internet gateway route"),
+            listOf("Outbound-only for private", "NAT Gateway (per AZ)", "Azure NAT Gateway", "Cloud NAT (on a Cloud Router)"),
+            listOf("Custom routes", "Route tables per subnet", "Route tables (UDRs) per subnet", "Routes on the VPC (by tag/priority)"),
+            listOf("Private access to cloud services", "Gateway & interface endpoints", "Private endpoints / service endpoints", "Private Google Access / Private Service Connect"),
+            listOf("Flow logs", "VPC Flow Logs", "VNet flow logs", "VPC Flow Logs"),
+        ))
+        h("A three-tier network on each cloud")
         code("bash", """
-            aws ec2 create-vpc --cidr-block 10.0.0.0/16 \
-              --tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=prod}]'
-            aws ec2 create-subnet --vpc-id vpc-0abc --cidr-block 10.0.10.0/24 \
-              --availability-zone eu-west-2a
+            # AWS – VPC plus one subnet per tier per AZ
+            aws ec2 create-vpc --cidr-block 10.0.0.0/16
+            aws ec2 create-subnet --vpc-id <VPC_ID> --cidr-block 10.0.10.0/24 --availability-zone eu-west-2a
+
+            # Azure – VNet with regional subnets
+            az network vnet create -g rg-lab -n vnet-prod --address-prefix 10.0.0.0/16 \
+              --subnet-name app --subnet-prefixes 10.0.10.0/24
+
+            # Google Cloud – global VPC, regional subnets
+            gcloud compute networks create vpc-prod --subnet-mode=custom
+            gcloud compute networks subnets create app --network=vpc-prod \
+              --region=europe-west2 --range=10.0.10.0/24
         """)
-        tip("Turn on VPC Flow Logs (to CloudWatch Logs or S3) – they are the first place to look when traffic is mysteriously dropped.")
+        h("Behaviour that differs")
+        bullets(
+            "AWS: a subnet is 'public' only if its route table points 0.0.0.0/0 at an Internet Gateway; otherwise private.",
+            "Azure: VMs historically got default outbound internet access; Microsoft is retiring this for new networks in favour of explicit NAT Gateway or load-balancer outbound rules – plan explicit outbound.",
+            "Google Cloud: VMs without external IPs need Cloud NAT for outbound internet and Private Google Access to reach Google APIs.",
+        )
+        tip("Keep application and data tiers private on every cloud; expose only load balancers. Turn on flow logs – they're the first place to look when traffic is mysteriously dropped.")
         takeaways(
-            "Public = route to IGW; private = route to NAT; isolated = no internet route.",
-            "Use gateway endpoints for S3/DynamoDB to save NAT costs.",
-            "Transit Gateway scales VPC-to-VPC connectivity.",
+            "VPC ≈ VNet ≈ VPC, but Google's is global.",
+            "Outbound-only access: NAT Gateway, Azure NAT Gateway, Cloud NAT.",
+            "Private endpoints keep traffic to cloud services off the internet.",
         )
     }
-    lesson("lb-dns", "Elastic Load Balancing & Route 53", 9) {
-        table("Load balancer", "Layer", "Use it for", rows = listOf(
-            listOf("Application LB (ALB)", "7 – HTTP/HTTPS", "Web apps, path/host routing, containers, Lambda targets"),
-            listOf("Network LB (NLB)", "4 – TCP/UDP/TLS", "Extreme performance, static IPs, non-HTTP"),
-            listOf("Gateway LB (GWLB)", "3", "Inserting firewall/inspection appliances"),
+    lesson("lb-dns", "Load balancing & DNS", 10) {
+        table("Need", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("HTTP(S) / layer 7, regional", "Application Load Balancer", "Application Gateway", "Regional Application Load Balancer"),
+            listOf("HTTP(S) global", "CloudFront + ALBs / Global Accelerator", "Front Door", "Global external Application Load Balancer"),
+            listOf("TCP/UDP / layer 4", "Network Load Balancer", "Azure Load Balancer", "Network Load Balancer (passthrough or proxy)"),
+            listOf("Free managed TLS certificates", "AWS Certificate Manager", "App Service / Front Door managed certificates", "Google-managed certificates (Certificate Manager)"),
+            listOf("Web application firewall", "AWS WAF", "Azure WAF", "Cloud Armor"),
         ))
         bullets(
-            "Target groups hold EC2 instances, IPs (ECS/EKS pods) or Lambda functions; health checks remove unhealthy targets.",
-            "Terminate TLS on the ALB with a free certificate from AWS Certificate Manager (ACM).",
-            "Attach AWS WAF to an ALB or CloudFront to block common web attacks.",
+            "Health checks remove unhealthy targets automatically on every platform.",
+            "Google's global load balancer gives one anycast IP for all regions; on Azure the global L7 service is Front Door; on AWS you combine regional ALBs with Route 53 or Global Accelerator.",
         )
-        h("Amazon Route 53")
-        p("""Route 53 is AWS's DNS service and domain registrar. Alias records point your domain (even the zone apex) at AWS resources like ALBs and CloudFront for free.""")
-        table("Routing policy", "What it does", rows = listOf(
-            listOf("Simple", "One record, one answer"),
-            listOf("Weighted", "Split traffic by percentage (e.g. 90/10 canary)"),
-            listOf("Latency", "Send users to the lowest-latency Region"),
-            listOf("Failover", "Primary/secondary using health checks"),
-            listOf("Geolocation / Geoproximity", "Route by user location"),
+        h("DNS")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Managed DNS", "Route 53", "Azure DNS", "Cloud DNS"),
+            listOf("Traffic routing policies", "Route 53: weighted, latency, failover, geolocation", "Traffic Manager: priority, weighted, performance, geographic", "Cloud DNS routing policies: weighted round robin, geolocation, failover"),
+            listOf("Private DNS", "Route 53 private hosted zones", "Azure Private DNS zones", "Cloud DNS private zones"),
         ))
-        tip("Lower the record TTL before a migration so changes take effect quickly; raise it again afterwards.")
+        code("bash", """
+            aws route53 list-hosted-zones
+            az network dns zone list --output table
+            gcloud dns managed-zones list
+        """)
+        tip("Lower DNS TTLs before a migration so changes take effect quickly; raise them again afterwards.")
         takeaways(
-            "ALB for HTTP(S), NLB for TCP/UDP and static IPs.",
-            "ACM provides free TLS certificates for ALB and CloudFront.",
-            "Route 53 routing policies enable canaries and failover.",
+            "L7 for web apps, L4 for TCP/UDP – each cloud has both.",
+            "Google's global LB and Azure Front Door work across regions natively.",
+            "DNS-based routing: Route 53 policies, Azure Traffic Manager, Cloud DNS routing policies.",
         )
     }
-    q("What is the largest IPv4 CIDR block you can assign to a VPC?", "/8", "/16", "/24", "/28", answer = 1,
-        why = "VPC CIDR blocks range from /16 to /28.")
-    q("How many IP addresses does AWS reserve in each subnet?", "2", "3", "5", "10", answer = 2,
-        why = "AWS reserves the first four and the last address in every subnet.")
-    q("Private instances need outbound internet access for updates. What do you use?", "Internet Gateway on the private route table", "NAT Gateway in a public subnet", "VPC peering", "Gateway Load Balancer", answer = 1,
-        why = "A NAT gateway in a public subnet provides outbound-only internet access.")
-    q("Which lets private subnets reach S3 without NAT or internet?", "Gateway VPC endpoint", "Elastic IP", "Transit Gateway", "Direct Connect", answer = 0,
-        why = "Gateway endpoints for S3 and DynamoDB route privately and are free.")
-    q("Which load balancer supports path-based routing?", "Network Load Balancer", "Application Load Balancer", "Gateway Load Balancer", "Classic Load Balancer", answer = 1,
-        why = "The ALB operates at layer 7 and routes by path, host and headers.")
-    q("Which Route 53 policy sends 10% of traffic to a new version?", "Simple", "Weighted", "Geolocation", "Multivalue", answer = 1,
-        why = "Weighted routing splits traffic by assigned weights.")
+    q("How many IP addresses are in a /24?", "16", "256", "1,024", "65,536", answer = 1,
+        why = "32 − 24 = 8 host bits; 2^8 = 256.")
+    q("How many addresses does Google Cloud reserve in each subnet, compared with AWS and Azure?", "4 (AWS and Azure reserve 5)", "5 (AWS and Azure reserve 4)", "None anywhere", "10 everywhere", answer = 0,
+        why = "Google reserves 4 per subnet; AWS and Azure reserve 5.")
+    q("Private VMs need outbound internet for updates without being reachable. Which services provide this?", "Internet gateways on private subnets", "NAT Gateway, Azure NAT Gateway, Cloud NAT", "VPC peering", "Public IPs on every VM", answer = 1,
+        why = "Each cloud's NAT service gives outbound-only access.")
+    q("Which lets private workloads reach cloud storage without going over the internet?", "Gateway/interface endpoints, private endpoints, Private Google Access", "Public buckets", "Elastic IPs", "Larger VMs", answer = 0,
+        why = "Each cloud provides private connectivity to its managed services.")
+    q("Which services can route HTTP requests by URL path?", "Network Load Balancer / Azure Load Balancer", "ALB / Application Gateway / Google Application Load Balancer", "NAT gateways", "DNS A records", answer = 1,
+        why = "Layer-7 load balancers understand HTTP paths and hosts.")
+    q("Which services can send 10% of traffic to a new endpoint using DNS?", "Route 53 weighted / Traffic Manager weighted / Cloud DNS weighted round robin", "Simple A records", "NAT gateways", "Security groups", answer = 0,
+        why = "Weighted DNS routing splits traffic by percentage on all three clouds.")
 }
 
 val securityCourse = course(
-    "security", "AWS IAM & Security",
-    "Lock down AWS accounts: IAM, encryption, network security and threat detection.",
+    "security", "Cloud Identity & Security",
+    "Identity, encryption, network security and threat detection on AWS, Azure and Google Cloud.",
     Level.Intermediate, Track.Infrastructure, Icons.Outlined.Shield, Color(0xFFDD344C),
-    listOf("IAM policies & roles", "KMS & Secrets Manager", "Security groups", "GuardDuty & CloudTrail"),
+    listOf("IAM models", "Keys & secrets", "Firewalls", "Detection & audit"),
 ) {
-    aws("IAM", "IAM Identity Center", "AWS Organizations (SCPs)", "KMS", "Secrets Manager", "ACM", "CloudTrail", "GuardDuty", "Security Hub", "AWS Config", "AWS WAF", "Shield")
-    exam("Solutions Architect – Associate · Security – Specialty")
-    lesson("iam", "IAM: users, roles & policies", 10) {
-        p("""AWS Identity and Access Management (IAM) controls who (a principal) can do what (actions) on which resources, under which conditions. Every AWS API call is authorised by IAM.""")
+    lesson("iam", "Identity & access: three models", 12) {
+        p("""Every cloud answers the same question – who (principal) can do what (action/permission) on which resource – but each models it differently.""")
+        h("AWS IAM")
         bullets(
-            "Humans – sign in through IAM Identity Center (SSO) with permission sets; avoid long-lived IAM users.",
-            "Workloads – use IAM roles: EC2 instance profiles, Lambda execution roles, ECS task roles, EKS Pod Identity. Roles issue temporary credentials via STS.",
-            "Policies – JSON documents attached to identities (identity-based) or resources (resource-based, e.g. S3 bucket policies).",
-            "Organizations SCPs – guardrails that cap what any identity in an account can do.",
+            "Principals: IAM Identity Center users, IAM roles (assumed for temporary credentials), and rarely IAM users.",
+            "JSON policies attached to identities or resources (e.g. S3 bucket policies).",
+            "Evaluation: implicit deny → explicit allow → explicit deny anywhere wins (including Organizations SCPs).",
         )
         code("json", """
-            {
-              "Version": "2012-10-17",
-              "Statement": [{
-                "Effect": "Allow",
-                "Action": ["s3:GetObject", "s3:PutObject"],
-                "Resource": "arn:aws:s3:::acme-reports/*",
-                "Condition": { "Bool": { "aws:SecureTransport": "true" } }
-              }]
-            }
+            { "Version": "2012-10-17",
+              "Statement": [{ "Effect": "Allow", "Action": "s3:GetObject",
+                              "Resource": "arn:aws:s3:::reports/*" }] }
         """)
-        h("Policy evaluation")
+        h("Microsoft Azure")
         bullets(
-            "Everything is denied by default (implicit deny).",
-            "An explicit Allow grants access…",
-            "…but an explicit Deny anywhere (identity policy, resource policy, SCP, permission boundary) always wins.",
+            "Microsoft Entra ID authenticates users, groups, service principals and managed identities.",
+            "Azure RBAC authorises: a role assignment = principal + role definition (e.g. Reader, Contributor, Storage Blob Data Reader) + scope (management group, subscription, resource group or resource).",
+            "Assignments inherit downwards and are additive; deny assignments are rare and system-managed.",
         )
-        tip("Use IAM Access Analyzer to find resources shared outside your account and to generate least-privilege policies from CloudTrail activity.")
-        takeaways(
-            "Humans → Identity Center; workloads → roles.",
-            "Explicit deny > allow > implicit deny.",
-            "Least privilege: specific actions, specific resources, conditions.",
-        )
-    }
-    lesson("encryption", "KMS, Secrets Manager & certificates", 8) {
-        bullets(
-            "AWS KMS – create and control encryption keys. Most services integrate with KMS for encryption at rest (S3, EBS, RDS, DynamoDB…).",
-            "AWS managed keys are created for you; customer managed keys give you control of key policy, rotation and auditing.",
-            "Envelope encryption – KMS protects a data key, the data key encrypts your data, so large data never leaves the service.",
-            "S3 encrypts all new objects by default (SSE-S3); choose SSE-KMS when you need key-level access control and audit.",
-            "AWS Certificate Manager (ACM) – free public TLS certificates for ALB, CloudFront and API Gateway, renewed automatically.",
-        )
-        h("Secrets")
-        p("""Store database passwords and API keys in AWS Secrets Manager (with built-in rotation for RDS/Aurora) or Systems Manager Parameter Store SecureString. Applications fetch them at runtime using their IAM role.""")
         code("bash", """
-            aws secretsmanager create-secret --name prod/app/db \
-              --secret-string '{"username":"app","password":"CHANGE_ME"}'
-            aws secretsmanager get-secret-value --secret-id prod/app/db \
-              --query SecretString --output text
+            az role assignment create --assignee <PRINCIPAL_ID> \
+              --role "Storage Blob Data Reader" --scope <STORAGE_ACCOUNT_ID>
         """)
+        h("Google Cloud IAM")
+        bullets(
+            "Principals: Google accounts, groups, service accounts and federated identities.",
+            "Roles bundle permissions: basic (Owner/Editor/Viewer – avoid), predefined (roles/storage.objectViewer) and custom.",
+            "Allow policies bind principals to roles on a resource and inherit down organization → folder → project → resource; optional IAM deny policies override allows.",
+        )
+        code("bash", """
+            gcloud storage buckets add-iam-policy-binding gs://reports \
+              --member=serviceAccount:app@PROJECT_ID.iam.gserviceaccount.com --role=roles/storage.objectViewer
+        """)
+        h("Workload identities – never keys")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("VM", "Instance profile (IAM role)", "Managed identity", "Attached service account"),
+            listOf("Containers", "ECS task role / EKS Pod Identity", "Container Apps managed identity / AKS Workload ID", "Cloud Run service account / GKE Workload Identity"),
+            listOf("Guardrails", "Service Control Policies", "Azure Policy", "Organization Policy"),
+        ))
+        tip("Least privilege is the same everywhere: specific actions or roles, on specific resources, granted to groups or workload identities – and reviewed regularly (IAM Access Analyzer, Entra access reviews, Google IAM Recommender).")
         takeaways(
-            "KMS for keys, Secrets Manager for credentials, ACM for TLS certs.",
-            "Encrypt at rest with KMS and in transit with TLS.",
-            "Never store secrets in code, AMIs or container images.",
+            "AWS: JSON policies with explicit-deny-wins evaluation.",
+            "Azure: Entra ID authenticates; RBAC role assignments at a scope authorise.",
+            "Google: roles bound to principals on resources, inherited down the hierarchy.",
         )
     }
-    lesson("netsec", "Network security & threat detection", 9) {
-        table("Control", "Applies to", "Stateful?", "Rules", rows = listOf(
-            listOf("Security group", "ENI / instance", "Yes", "Allow only"),
-            listOf("Network ACL", "Subnet", "No", "Allow + deny, numbered order"),
-            listOf("AWS WAF", "ALB, CloudFront, API GW", "–", "HTTP rules, rate limits"),
-            listOf("Shield", "Edge / ELB", "–", "DDoS protection (Standard is free)"),
+    lesson("encryption", "Encryption, keys, secrets & certificates", 9) {
+        p("""All three clouds encrypt data at rest by default with provider-managed keys. You add control with your own keys, keep secrets in a vault, and use TLS everywhere.""")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Key management", "AWS KMS (+ CloudHSM)", "Key Vault keys / Managed HSM", "Cloud KMS (+ Cloud HSM, EKM)"),
+            listOf("Secrets", "Secrets Manager / Parameter Store", "Key Vault secrets", "Secret Manager"),
+            listOf("Certificates", "AWS Certificate Manager", "Key Vault certificates", "Certificate Manager"),
+            listOf("Customer-managed keys on storage", "SSE-KMS on S3", "Customer-managed keys on storage accounts", "CMEK on Cloud Storage"),
         ))
         bullets(
-            "Reference security groups by ID (app-sg allows 8080 from alb-sg) instead of IP ranges.",
-            "Never allow SSH/RDP from 0.0.0.0/0 – use Session Manager.",
+            "Envelope encryption everywhere: a key-encryption key in the KMS protects data keys that encrypt your data.",
+            "Customer-managed keys add control of rotation, access policy and audit – and the ability to revoke access by disabling the key.",
+            "Key Vault keeps keys, secrets and certificates together; AWS and Google split them across services.",
+            "Enable deletion protection: KMS key deletion waiting periods, Key Vault soft delete and purge protection, Cloud KMS scheduled destruction.",
         )
-        h("Detect and audit")
-        bullets(
-            "CloudTrail – records every API call; create an organisation-wide trail to S3.",
-            "GuardDuty – threat detection from CloudTrail, VPC Flow Logs and DNS logs.",
-            "AWS Config – records resource configuration and checks compliance rules.",
-            "Security Hub – aggregates findings and scores you against best-practice standards.",
-            "Amazon Inspector – vulnerability scanning for EC2, ECR images and Lambda.",
-        )
-        tip("Zero trust on AWS: strong identity (Identity Center + MFA), least-privilege roles, private networking (endpoints), and verification of every request with logging.")
+        h("Store and read a secret")
+        code("bash", """
+            aws secretsmanager create-secret --name prod/db --secret-string '<value>'
+            aws secretsmanager get-secret-value --secret-id prod/db --query SecretString --output text
+
+            az keyvault secret set --vault-name kv-prod -n db-password --value '<value>'
+            az keyvault secret show --vault-name kv-prod -n db-password --query value -o tsv
+
+            printf '<value>' | gcloud secrets create db-password --data-file=-
+            gcloud secrets versions access latest --secret=db-password
+        """)
+        tip("Applications should read secrets at runtime using their workload identity – never bake them into code, images or environment files in Git.")
         takeaways(
-            "Security groups: stateful, allow-only. NACLs: stateless, allow + deny.",
-            "CloudTrail + GuardDuty + Config + Security Hub = detect & audit.",
+            "KMS for keys, a secrets manager for credentials, managed certificates for TLS – on every cloud.",
+            "Data is encrypted at rest by default; customer-managed keys add control.",
         )
     }
-    q("What is the best way for a Lambda function to access DynamoDB?", "Embed access keys in code", "An execution role with a scoped policy", "Root credentials", "A public table", answer = 1,
-        why = "Lambda assumes its execution role and receives temporary credentials.")
-    q("An identity policy allows s3:* but an SCP denies s3:DeleteBucket. Can the user delete a bucket?", "Yes", "No", "Only in us-east-1", "Only with MFA", answer = 1,
-        why = "An explicit deny – including from an SCP – always overrides an allow.")
-    q("Which service records every AWS API call for auditing?", "CloudWatch", "CloudTrail", "GuardDuty", "Inspector", answer = 1,
-        why = "CloudTrail logs API activity across your account.")
-    q("Security groups are…", "Stateless and subnet-level", "Stateful and attached to network interfaces", "Deny-only", "Only for IPv6", answer = 1,
-        why = "Security groups are stateful and apply at the ENI/instance level.")
-    q("Where should an application's database password be stored?", "In the AMI", "In AWS Secrets Manager", "In a public S3 object", "In the Git repository", answer = 1,
-        why = "Secrets Manager encrypts, audits and can rotate credentials.")
-    q("Which service provides free, auto-renewing TLS certificates for an ALB?", "KMS", "ACM", "IAM", "Shield", answer = 1,
-        why = "AWS Certificate Manager issues and renews public certificates for integrated services.")
+    lesson("netsec", "Network security, threat detection & audit", 10) {
+        h("Firewalls")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Instance/NIC firewall", "Security groups (stateful, allow-only)", "NSGs (stateful, allow + deny, priority)", "VPC firewall rules / policies (stateful, allow + deny, priority)"),
+            listOf("Subnet filtering", "Network ACLs (stateless)", "NSG on the subnet", "Rules target instances by tag or service account"),
+            listOf("Default stance", "No inbound; all outbound", "Allow within VNet; deny other inbound", "Deny all ingress; allow all egress"),
+            listOf("Managed firewall", "AWS Network Firewall", "Azure Firewall", "Cloud NGFW"),
+            listOf("WAF / DDoS", "AWS WAF / Shield", "Azure WAF / DDoS Protection", "Cloud Armor"),
+        ))
+        code("bash", """
+            aws ec2 authorize-security-group-ingress --group-id <SG_ID> --protocol tcp --port 443 --cidr 0.0.0.0/0
+            az network nsg rule create -g rg-lab --nsg-name nsg-web -n allow-https --priority 100 \
+              --destination-port-ranges 443 --access Allow --protocol Tcp
+            gcloud compute firewall-rules create allow-https --network=vpc-prod --allow=tcp:443 --target-tags=web
+        """)
+        h("Detect and audit")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Audit log", "CloudTrail", "Activity Log", "Cloud Audit Logs"),
+            listOf("Threat detection", "GuardDuty", "Microsoft Defender for Cloud", "Security Command Center"),
+            listOf("Posture / compliance", "Security Hub, AWS Config", "Defender for Cloud secure score, Azure Policy", "Security Command Center, Cloud Asset Inventory"),
+            listOf("SIEM", "Security Lake + partner SIEM", "Microsoft Sentinel", "Google Security Operations"),
+        ))
+        bullets(
+            "Reference identities, not IPs: security group references (AWS), application security groups (Azure), service-account targets (Google).",
+            "Never allow SSH/RDP from the internet – use Session Manager, Bastion or IAP.",
+            "Centralise logs in a separate, locked-down account/subscription/project.",
+        )
+        tip("Zero trust looks the same on every cloud: strong identity with MFA, least-privilege roles, private networking and every request verified and logged.")
+        takeaways(
+            "Every cloud has stateful instance firewalls; only AWS adds stateless subnet ACLs.",
+            "Audit logs + threat detection + posture management on all three.",
+        )
+    }
+    q("What's the best way for a workload to access a database or storage on any cloud?", "Embed access keys in code", "A workload identity: IAM role, managed identity or service account", "Shared admin password", "Make the resource public", answer = 1,
+        why = "Workload identities provide short-lived credentials automatically.")
+    q("A role grants an action but an organisation-level deny/guardrail blocks it. What happens?", "The action is allowed", "The action is denied", "It depends on the region", "It's allowed only with MFA", answer = 1,
+        why = "Explicit denies and guardrails (SCPs, deny policies, Azure Policy deny effects) override allows.")
+    q("Which services record who made which API call?", "CloudTrail, Activity Log, Cloud Audit Logs", "CloudFront, Front Door, Cloud CDN", "S3, Blob, Cloud Storage", "Route 53, Azure DNS, Cloud DNS", answer = 0,
+        why = "These are the audit logs of the three clouds.")
+    q("Which statement about instance firewalls is true?", "Security groups, NSGs and Google firewall rules are all stateful", "All are stateless", "Only Google's are stateful", "None support TCP", answer = 0,
+        why = "Instance-level firewalls on all three track connections; AWS NACLs are the stateless exception.")
+    q("Where should an application's database password live?", "In the container image", "In Secrets Manager, Key Vault or Secret Manager", "In the Git repository", "In a public bucket", answer = 1,
+        why = "Secrets managers encrypt, audit and can rotate credentials.")
+    q("Which provide free managed TLS certificates for load balancers?", "AWS Certificate Manager, Azure managed certificates, Google-managed certificates", "KMS only", "IAM", "Firewalls", answer = 0,
+        why = "Each provider can issue and renew public certificates for its front-end services.")
 }
 
 val computeStorageCourse = course(
-    "compute-storage", "EC2, S3 & AWS Databases",
-    "Choose and run the right AWS compute, storage and database services.",
+    "compute-storage", "Compute, Storage & Databases",
+    "Choose and run VMs, storage and databases on AWS, Azure and Google Cloud.",
     Level.Beginner, Track.Infrastructure, Icons.Outlined.Storage, Color(0xFF7AA116),
-    listOf("EC2 & Auto Scaling", "S3, EBS & EFS", "RDS, Aurora & DynamoDB"),
+    listOf("VMs & autoscaling", "Object, block & file", "Relational & NoSQL"),
 ) {
-    aws("EC2", "EC2 Auto Scaling", "AMIs", "S3", "EBS", "EFS", "RDS", "Aurora", "DynamoDB", "ElastiCache", "AWS Backup")
-    exam("Cloud Practitioner · Solutions Architect – Associate")
-    lesson("vms", "Amazon EC2 & Auto Scaling", 9) {
-        p("""Amazon EC2 provides virtual servers. You pick an AMI (image), an instance type, storage, a subnet, a security group and an IAM role (instance profile).""")
-        table("Family", "Optimised for", "Examples", rows = listOf(
-            listOf("General purpose", "Balanced", "t3/t4g, m7i, m7g"),
-            listOf("Compute optimised", "CPU", "c7i, c7g"),
-            listOf("Memory optimised", "RAM", "r7i, r7g, x2"),
-            listOf("Accelerated", "GPU / ML", "g5, p5, inf2"),
-            listOf("Storage optimised", "Local NVMe I/O", "i4i, d3"),
+    lesson("vms", "Virtual machines & autoscaling", 11) {
+        p("""Every cloud offers VMs in families tuned for different workloads, priced several ways, and grouped for autoscaling.""")
+        table("", "AWS EC2", "Azure Virtual Machines", "Google Compute Engine", rows = listOf(
+            listOf("General purpose", "t, m families (e.g. m7i, m7g)", "B, D series (e.g. D4s v5)", "E2, N2, N4, C4"),
+            listOf("Compute-optimised", "c family", "F series", "C2/C3/C4, H3"),
+            listOf("Memory-optimised", "r, x families", "E, M series", "M series"),
+            listOf("ARM processors", "Graviton (g suffix)", "Cobalt / Ampere (p in name)", "Axion (C4A), Tau T2A"),
+            listOf("Custom sizes", "No", "No", "Yes – custom machine types"),
         ))
-        p("""The 'g' suffix means AWS Graviton (ARM) processors, which usually offer better price-performance.""")
-        h("Pricing options")
-        table("Option", "Best for", "Saving vs On-Demand", rows = listOf(
-            listOf("On-Demand", "Short-term, unpredictable", "–"),
-            listOf("Savings Plans", "Steady usage, 1–3 yr commitment", "Large"),
-            listOf("Reserved Instances", "Specific instance commitments", "Large"),
-            listOf("Spot", "Fault-tolerant, flexible jobs", "Up to ~90%, can be interrupted"),
-            listOf("Dedicated Hosts", "Licensing / compliance", "–"),
+        h("Pricing")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Pay as you go", "On-Demand", "Pay-as-you-go", "On-demand"),
+            listOf("Commitment", "Savings Plans / Reserved Instances", "Savings plan for compute / Reservations", "Committed use discounts"),
+            listOf("Automatic discount", "–", "–", "Sustained use discounts (eligible types)"),
+            listOf("Spare capacity", "Spot (≈2-min notice)", "Spot VMs (≈30-s notice)", "Spot VMs (≈30-s notice)"),
         ))
-        h("Auto Scaling groups")
-        p("""An Auto Scaling group (ASG) launches instances from a launch template across multiple AZs, keeps the desired count healthy, and scales with policies such as target tracking (e.g. keep average CPU at 50%).""")
+        h("Autoscaling groups")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Service", "Auto Scaling group + launch template", "Virtual Machine Scale Set", "Managed instance group + instance template"),
+            listOf("Spread across zones", "Choose subnets in several AZs", "Zone-redundant scale set", "Regional managed instance group"),
+        ))
         code("bash", """
             aws autoscaling create-auto-scaling-group --auto-scaling-group-name web \
-              --launch-template LaunchTemplateName=web,Version='${'$'}Latest' \
-              --min-size 2 --max-size 6 --desired-capacity 2 \
-              --vpc-zone-identifier "subnet-aaa,subnet-bbb" \
-              --target-group-arns arn:aws:elasticloadbalancing:...:targetgroup/web/123
+              --launch-template LaunchTemplateName=web --min-size 2 --max-size 6 \
+              --vpc-zone-identifier "subnet-a,subnet-b"
+
+            az vmss create -g rg-lab -n vmss-web --image Ubuntu2204 --instance-count 2 \
+              --zones 1 2 3 --admin-username azureuser --generate-ssh-keys
+
+            gcloud compute instance-groups managed create mig-web --region=europe-west2 \
+              --template=web-template --size=2
+            gcloud compute instance-groups managed set-autoscaling mig-web --region=europe-west2 \
+              --min-num-replicas=2 --max-num-replicas=6 --target-cpu-utilization=0.5
         """)
         takeaways(
-            "Right-size with the correct family; consider Graviton.",
-            "Savings Plans for baseline, Spot for flexible work, On-Demand for the rest.",
-            "ASGs give elasticity and self-healing across AZs.",
+            "Families and pricing models match across clouds; Google adds custom sizes and sustained use discounts.",
+            "ASG ≈ Scale Set ≈ managed instance group – spread them across zones.",
         )
     }
-    lesson("storage", "S3, EBS & EFS", 8) {
-        table("Service", "Type", "Use it for", rows = listOf(
-            listOf("Amazon S3", "Object", "Static sites, backups, data lakes, logs – virtually unlimited"),
-            listOf("Amazon EBS", "Block", "EC2 boot and data volumes (gp3, io2), in one AZ"),
-            listOf("Amazon EFS", "File (NFS)", "Shared Linux file system across instances and AZs"),
-            listOf("FSx", "File", "Windows (SMB), Lustre (HPC), NetApp ONTAP, OpenZFS"),
+    lesson("storage", "Object, block & file storage", 10) {
+        table("Type", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Object", "S3", "Blob Storage (in a storage account)", "Cloud Storage"),
+            listOf("Block (VM disks)", "EBS (zonal)", "Managed Disks (LRS or ZRS)", "Persistent Disk / Hyperdisk (zonal or regional)"),
+            listOf("File (NFS/SMB)", "EFS / FSx", "Azure Files / NetApp Files", "Filestore / NetApp Volumes"),
         ))
-        h("S3 storage classes")
-        table("Class", "When", rows = listOf(
-            listOf("S3 Standard", "Frequently accessed data"),
-            listOf("S3 Intelligent-Tiering", "Unknown or changing access – moves objects automatically"),
-            listOf("S3 Standard-IA / One Zone-IA", "Infrequent access, millisecond retrieval"),
-            listOf("Glacier Instant / Flexible / Deep Archive", "Archives, from milliseconds to hours to retrieve"),
+        h("Object storage tiers")
+        table("Access", "AWS S3", "Azure Blob", "Google Cloud Storage", rows = listOf(
+            listOf("Frequent", "Standard", "Hot", "Standard"),
+            listOf("Infrequent", "Standard-IA / One Zone-IA", "Cool", "Nearline (30-day min)"),
+            listOf("Rare", "Glacier Instant Retrieval", "Cold", "Coldline (90-day min)"),
+            listOf("Archive", "Glacier Flexible / Deep Archive", "Archive (offline – rehydrate first)", "Archive (365-day min, readable in ms)"),
+            listOf("Automatic tiering", "Intelligent-Tiering", "Lifecycle rules (incl. last-access)", "Autoclass"),
         ))
+        h("Redundancy")
         bullets(
-            "S3 is designed for 11 nines (99.999999999%) of durability.",
-            "Block Public Access is on by default for new buckets – keep it that way.",
-            "Use versioning plus lifecycle rules to tier and expire objects automatically.",
-            "Snapshot EBS volumes (or use AWS Backup) for point-in-time recovery.",
+            "S3 Standard stores data across multiple AZs by default; Cross-Region Replication copies to another region.",
+            "Azure: choose per storage account – LRS (one data centre), ZRS (zones), GRS/GZRS (second region).",
+            "Google: choose per bucket – regional, dual-region or multi-region.",
         )
         code("bash", """
-            aws s3 mb s3://acme-logs-2026 --region eu-west-2
-            aws s3 cp ./build s3://acme-logs-2026/site/ --recursive
-            aws s3api put-bucket-versioning --bucket acme-logs-2026 \
-              --versioning-configuration Status=Enabled
+            aws s3 mb s3://acme-files-<suffix> --region eu-west-2
+            aws s3 cp report.pdf s3://acme-files-<suffix>/
+
+            az storage account create -n stacme<suffix> -g rg-lab -l uksouth --sku Standard_ZRS
+            az storage container create --account-name stacme<suffix> -n files --auth-mode login
+            az storage blob upload --account-name stacme<suffix> -c files -f report.pdf -n report.pdf --auth-mode login
+
+            gcloud storage buckets create gs://acme-files-<suffix> --location=europe-west2
+            gcloud storage cp report.pdf gs://acme-files-<suffix>/
         """)
+        tip("Keep storage private by default: S3 Block Public Access (on by default for new buckets), Azure 'allow blob public access = false', Google public access prevention.")
         takeaways(
-            "S3 = objects, EBS = disks for one instance, EFS = shared files.",
-            "Pick S3 classes by access pattern; automate with lifecycle rules.",
+            "Object, block and file storage exist on all three clouds.",
+            "Tier by access pattern; Azure Archive needs rehydration, Google Archive doesn't.",
+            "Redundancy is chosen per account (Azure) or per bucket (Google); S3 is multi-AZ by default.",
         )
     }
-    lesson("databases", "RDS, Aurora, DynamoDB & ElastiCache", 8) {
-        table("Service", "Type", "Strengths", rows = listOf(
-            listOf("Amazon RDS", "Relational", "Managed PostgreSQL, MySQL, MariaDB, Oracle, SQL Server"),
-            listOf("Amazon Aurora", "Relational", "MySQL/PostgreSQL-compatible, storage replicated 6 ways across 3 AZs, fast failover"),
-            listOf("Amazon DynamoDB", "Key-value / document", "Serverless, single-digit-ms at any scale, global tables"),
-            listOf("Amazon ElastiCache", "In-memory", "Redis/Valkey or Memcached caching and sessions"),
-            listOf("Amazon Redshift", "Warehouse", "Analytics over large datasets"),
+    lesson("databases", "Relational & NoSQL databases", 10) {
+        table("Need", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Managed PostgreSQL/MySQL", "Amazon RDS", "Azure Database for PostgreSQL / MySQL (Flexible Server)", "Cloud SQL"),
+            listOf("Managed SQL Server", "RDS for SQL Server", "Azure SQL Database / Managed Instance", "Cloud SQL for SQL Server"),
+            listOf("Cloud-native relational", "Aurora", "Azure SQL Hyperscale", "AlloyDB, Spanner (global)"),
+            listOf("Serverless NoSQL", "DynamoDB", "Cosmos DB", "Firestore"),
+            listOf("Wide-column", "Keyspaces", "Cosmos DB for Apache Cassandra", "Bigtable"),
+            listOf("In-memory cache", "ElastiCache", "Azure Cache for Redis / Azure Managed Redis", "Memorystore"),
+            listOf("Warehouse", "Redshift", "Microsoft Fabric / Synapse", "BigQuery"),
         ))
         h("High availability & scaling")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Standby in another zone", "RDS Multi-AZ", "Zone-redundant HA", "Cloud SQL high availability (regional)"),
+            listOf("Read scaling", "Read replicas", "Read replicas / geo-replicas", "Read replicas"),
+            listOf("Global writes", "DynamoDB global tables, Aurora Global Database (DR)", "Cosmos DB multi-region writes", "Spanner multi-region"),
+        ))
         bullets(
-            "RDS Multi-AZ – synchronous standby in another AZ with automatic failover.",
-            "Read replicas – asynchronous copies to scale reads (also cross-Region).",
-            "Automated backups + point-in-time restore; manual snapshots for long-term copies.",
-            "DynamoDB: design partition keys for even access; on-demand capacity for unpredictable traffic.",
+            "Cosmos DB offers five consistency levels and several APIs (NoSQL, MongoDB, Cassandra, Gremlin, Table).",
+            "Spanner gives horizontally scalable relational storage with strong consistency – unique among the three.",
+            "Item size limits differ: DynamoDB 400 KB, Firestore 1 MiB, Cosmos DB 2 MB.",
         )
-        tip("Default to the most managed option: Aurora or RDS rather than databases on EC2, and DynamoDB for serverless apps with known access patterns.")
+        code("bash", """
+            aws dynamodb create-table --table-name notes --attribute-definitions AttributeName=pk,AttributeType=S \
+              --key-schema AttributeName=pk,KeyType=HASH --billing-mode PAY_PER_REQUEST
+            az cosmosdb create -n cosmos-notes-<suffix> -g rg-lab --capabilities EnableServerless
+            gcloud firestore databases create --location=europe-west2
+        """)
+        tip("Default to the most managed option on any cloud, and design NoSQL keys around your access patterns before you write code.")
         takeaways(
-            "Multi-AZ = availability; read replicas = read scaling.",
-            "Aurora for high-performance relational; DynamoDB for massive-scale key-value.",
+            "Every cloud offers managed relational, NoSQL, cache and warehouse services.",
+            "Zone standby = availability; read replicas = read scaling.",
+            "Spanner and Cosmos DB stand out for global scale and consistency options.",
         )
     }
-    q("Which EC2 option can be interrupted by AWS but saves up to ~90%?", "On-Demand", "Savings Plans", "Spot Instances", "Dedicated Hosts", answer = 2,
-        why = "Spot uses spare capacity and can be reclaimed with a two-minute warning.")
-    q("Which storage is best for a shared file system mounted by many Linux instances across AZs?", "EBS", "EFS", "Instance store", "S3 Glacier", answer = 1,
-        why = "EFS is a managed NFS file system accessible from multiple AZs.")
-    q("You don't know how often objects will be accessed. Which S3 class fits?", "S3 Standard", "S3 Intelligent-Tiering", "Glacier Deep Archive", "One Zone-IA", answer = 1,
-        why = "Intelligent-Tiering automatically moves objects between access tiers.")
-    q("What does RDS Multi-AZ provide?", "Read scaling", "A synchronous standby with automatic failover", "Cross-Region analytics", "Lower cost", answer = 1,
-        why = "Multi-AZ is for availability; read replicas are for read scaling.")
-    q("Which database is serverless and offers single-digit-millisecond performance at any scale?", "Amazon RDS for MySQL", "Amazon DynamoDB", "Amazon Redshift", "Amazon Neptune", answer = 1,
-        why = "DynamoDB is a fully managed, serverless key-value and document database.")
+    q("Which pricing option is cheapest but can be interrupted at short notice?", "On-demand / pay-as-you-go", "Commitment discounts", "Spot Instances / Spot VMs", "Dedicated hosts", answer = 2,
+        why = "Spot capacity is heavily discounted and can be reclaimed (≈2 min notice on AWS, ≈30 s on Azure and Google).")
+    q("Which services provide a shared file system mounted by many VMs?", "EBS, Managed Disks, Persistent Disk", "EFS, Azure Files, Filestore", "S3 Glacier, Archive tier, Archive class", "DynamoDB, Cosmos DB, Firestore", answer = 1,
+        why = "These are managed NFS/SMB file services.")
+    q("Which features move objects to cheaper tiers automatically based on access?", "S3 Intelligent-Tiering, Azure lifecycle rules, Cloud Storage Autoclass", "Versioning on all clouds", "Object Lock", "CDNs", answer = 0,
+        why = "Each provides automatic or rule-based tiering by access pattern.")
+    q("Which gives a relational database a synchronous standby in another zone?", "Read replicas", "RDS Multi-AZ / Azure zone-redundant HA / Cloud SQL HA", "Larger instance sizes", "Snapshots", answer = 1,
+        why = "Zone-redundant HA provides automatic failover; replicas are for reads.")
+    q("Which are the serverless NoSQL databases of the three clouds?", "RDS, Azure SQL, Cloud SQL", "DynamoDB, Cosmos DB, Firestore", "Redshift, Synapse, BigQuery", "EFS, Azure Files, Filestore", answer = 1,
+        why = "DynamoDB, Cosmos DB (serverless) and Firestore are fully managed NoSQL services.")
 }

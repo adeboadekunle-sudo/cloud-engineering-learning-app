@@ -8,29 +8,34 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.ui.graphics.Color
 
 val containersCourse = course(
-    "containers", "Containers on AWS: Docker, ECR & ECS",
-    "Package apps with Docker and run them on Amazon ECS and AWS Fargate.",
+    "containers", "Containers on Every Cloud",
+    "Package apps with Docker and run them on serverless container platforms.",
     Level.Beginner, Track.Automation, Icons.Outlined.Inventory2, Color(0xFFED7100),
-    listOf("Docker images", "Amazon ECR", "ECS task definitions", "Fargate"),
+    listOf("Docker images", "Container registries", "Serverless containers"),
 ) {
-    aws("Amazon ECR", "Amazon ECS", "AWS Fargate", "Application Load Balancer", "CloudWatch Logs", "Secrets Manager")
-    exam("Solutions Architect – Associate · Developer – Associate")
-    lesson("why-containers", "Containers vs VMs – and your options on AWS", 6) {
-        p("""A container packages an app with its dependencies and runs as an isolated process sharing the host kernel. VMs (EC2) virtualise hardware and run a full OS. Containers start in milliseconds and pack densely.""")
-        table("Run containers on…", "You manage", "Choose when", rows = listOf(
-            listOf("Amazon ECS on Fargate", "Task definitions only", "Simplest serverless containers – the default choice"),
-            listOf("Amazon ECS on EC2", "Instances + tasks", "GPUs, specific instance types, maximum cost control"),
-            listOf("Amazon EKS", "Kubernetes workloads", "You need Kubernetes APIs, tooling or portability"),
-            listOf("AWS Lambda (container images)", "Function code", "Event-driven, short-running tasks"),
+    lesson("why-containers", "Containers vs VMs – and your options on each cloud", 7) {
+        p("""A container packages an app with its dependencies and runs as an isolated process sharing the host's kernel. VMs virtualise hardware and run a full OS. Containers start in seconds and pack densely – and the same image runs on every cloud.""")
+        table("Run containers on…", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Serverless containers (simplest)", "ECS on Fargate", "Azure Container Apps", "Cloud Run"),
+            listOf("Managed Kubernetes", "EKS", "AKS", "GKE (Standard / Autopilot)"),
+            listOf("Single container or job", "ECS run-task on Fargate", "Azure Container Instances", "Cloud Run jobs"),
+            listOf("Web-app PaaS with containers", "Elastic Beanstalk", "App Service (containers)", "App Engine flexible"),
+            listOf("Functions from container images", "Lambda container images", "Functions on Container Apps", "Cloud Run functions"),
         ))
-        tip("For most new container workloads on AWS, start with ECS on Fargate – no servers or cluster control plane to manage.")
+        h("How the serverless options differ")
+        bullets(
+            "Cloud Run and Container Apps scale HTTP services to zero and bill per use; deploy with a single command.",
+            "ECS on Fargate keeps the desired number of tasks running and needs a cluster, task definition and service – more setup, more control over networking.",
+            "Container Apps is built on Kubernetes with KEDA autoscaling and optional Dapr – scale on queue length or events, not just HTTP.",
+        )
+        tip("For most new web services, start with the serverless container platform on your chosen cloud. Move to Kubernetes when you have many services and need its ecosystem.")
         takeaways(
             "Containers share the kernel; VMs run full operating systems.",
-            "ECS + Fargate is the simplest way to run containers on AWS.",
+            "Fargate, Container Apps and Cloud Run are the serverless container platforms.",
         )
     }
     lesson("dockerfile", "Dockerfiles & images", 9) {
-        p("""A Dockerfile is a recipe for an image. Each instruction creates a cached layer, so order from least to most frequently changing. Use multi-stage builds to keep runtime images small – and consider ARM64 images to run on cheaper Graviton/Fargate ARM.""")
+        p("""A Dockerfile is a recipe for an image. Each instruction creates a cached layer, so order from least to most frequently changing. Multi-stage builds keep runtime images small. Images are cloud-neutral – build once, run anywhere.""")
         code("Dockerfile", """
             # ---- build stage ----
             FROM node:22-alpine AS build
@@ -47,132 +52,152 @@ val containersCourse = course(
             COPY --from=build /app/dist ./dist
             COPY --from=build /app/node_modules ./node_modules
             USER node
-            EXPOSE 3000
+            EXPOSE 8080
             CMD ["node", "dist/server.js"]
         """)
+        h("Build locally – or let the cloud build it")
         code("bash", """
             docker build -t orders:1.0 .
-            docker buildx build --platform linux/arm64 -t orders:1.0-arm64 .
-            docker run -d -p 3000:3000 orders:1.0 && curl localhost:3000/health
-        """)
-        takeaways(
-            "Multi-stage builds → small images.",
-            "Copy dependency manifests before source to maximise caching.",
-            "Run as non-root; build ARM64 images for Graviton savings.",
-        )
-    }
-    lesson("registries", "Amazon ECR", 7) {
-        p("""Amazon Elastic Container Registry (ECR) is AWS's private image registry, integrated with IAM, ECS, EKS and Lambda.""")
-        code("bash", """
-            ACCOUNT=123456789012; REGION=eu-west-2
-            REPO=${'$'}ACCOUNT.dkr.ecr.${'$'}REGION.amazonaws.com/orders
+            docker buildx build --platform linux/amd64,linux/arm64 -t orders:1.0 .   # multi-arch
 
-            aws ecr create-repository --repository-name orders \
-              --image-scanning-configuration scanOnPush=true
-            aws ecr get-login-password --region ${'$'}REGION |
-              docker login --username AWS --password-stdin ${'$'}ACCOUNT.dkr.ecr.${'$'}REGION.amazonaws.com
-            docker tag orders:1.0 ${'$'}REPO:1.0
-            docker push ${'$'}REPO:1.0
+            aws codebuild start-build --project-name orders                         # AWS CodeBuild
+            az acr build -r acr<suffix> -t orders:1.0 .                             # Azure Container Registry Tasks
+            gcloud builds submit --tag europe-west2-docker.pkg.dev/PROJECT_ID/apps/orders:1.0   # Cloud Build
         """)
         bullets(
-            "Turn on scan on push (or Amazon Inspector enhanced scanning) for vulnerabilities.",
-            "Lifecycle policies delete untagged and old images automatically.",
-            "Make tags immutable so a tag always means the same image.",
-            "Tag images with the Git commit SHA for traceability.",
+            "Listen on the port the platform gives you: Cloud Run sets the PORT variable (default 8080); Container Apps and ECS use the target/container port you configure.",
+            "Build multi-arch images to use cheaper ARM capacity: Graviton (AWS), Cobalt/Ampere (Azure), Axion (Google).",
+            "Run as a non-root user and keep images minimal (alpine, distroless).",
         )
         takeaways(
-            "ECR = private, IAM-secured registry for AWS workloads.",
-            "Scan, use lifecycle policies and immutable tags.",
+            "Multi-stage builds give small, secure images that run on any cloud.",
+            "Each cloud can build images for you: CodeBuild, ACR Tasks, Cloud Build.",
         )
     }
-    lesson("ecs-fargate", "Running containers on ECS & Fargate", 10) {
-        bullets(
-            "Cluster – a logical grouping of services and tasks.",
-            "Task definition – the blueprint: image, CPU/memory, ports, environment, secrets, log configuration and IAM roles.",
-            "Task – a running instance of a task definition.",
-            "Service – keeps N tasks running, replaces failed ones, registers them with a load balancer and handles rolling deployments.",
-            "Task role – permissions for your app (e.g. read S3). Execution role – lets ECS pull from ECR and write logs.",
-        )
-        code("json", """
-            {
-              "family": "orders",
-              "requiresCompatibilities": ["FARGATE"],
-              "networkMode": "awsvpc",
-              "cpu": "512", "memory": "1024",
-              "runtimePlatform": { "cpuArchitecture": "ARM64", "operatingSystemFamily": "LINUX" },
-              "executionRoleArn": "arn:aws:iam::123456789012:role/ecsTaskExecutionRole",
-              "taskRoleArn": "arn:aws:iam::123456789012:role/orders-task",
-              "containerDefinitions": [{
-                "name": "orders",
-                "image": "123456789012.dkr.ecr.eu-west-2.amazonaws.com/orders:1.0",
-                "portMappings": [{ "containerPort": 3000 }],
-                "secrets": [{ "name": "DB_PASSWORD", "valueFrom": "arn:aws:secretsmanager:eu-west-2:123456789012:secret:prod/app/db" }],
-                "logConfiguration": { "logDriver": "awslogs",
-                  "options": { "awslogs-group": "/ecs/orders", "awslogs-region": "eu-west-2", "awslogs-stream-prefix": "app" } }
-              }]
-            }
-        """)
+    lesson("registries", "Container registries", 8) {
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Registry", "Amazon ECR", "Azure Container Registry", "Artifact Registry"),
+            listOf("Image address", "<account>.dkr.ecr.<region>.amazonaws.com/orders", "<name>.azurecr.io/orders", "<region>-docker.pkg.dev/<project>/<repo>/orders"),
+            listOf("Scanning", "ECR scanning / Amazon Inspector", "Defender for Containers", "Artifact Analysis"),
+            listOf("Other artefacts", "Images and OCI artefacts", "Images, Helm charts, OCI artefacts", "Images plus npm, Maven, Python, Go packages"),
+            listOf("Geo-replication", "Cross-region replication rules", "Premium tier", "Multi-region repositories"),
+        ))
         code("bash", """
-            aws ecs register-task-definition --cli-input-json file://taskdef.json
-            aws ecs update-service --cluster prod --service orders \
-              --task-definition orders --force-new-deployment
-            aws ecs wait services-stable --cluster prod --services orders
+            # AWS
+            aws ecr create-repository --repository-name orders --image-scanning-configuration scanOnPush=true
+            aws ecr get-login-password --region eu-west-2 | docker login --username AWS \
+              --password-stdin <ACCOUNT_ID>.dkr.ecr.eu-west-2.amazonaws.com
+
+            # Azure
+            az acr create -g rg-lab -n acr<suffix> --sku Standard
+            az acr login -n acr<suffix>
+
+            # Google Cloud
+            gcloud artifacts repositories create apps --repository-format=docker --location=europe-west2
+            gcloud auth configure-docker europe-west2-docker.pkg.dev
+
+            # then on any cloud: docker tag + docker push to the registry address
         """)
-        tip("Run Fargate tasks in private subnets behind an ALB, enable the deployment circuit breaker for automatic rollback, and scale with Service Auto Scaling on CPU or request count.")
+        bullets(
+            "Tag images with the Git commit SHA and deploy by digest for traceability.",
+            "Use retention/cleanup policies: ECR lifecycle policies, ACR retention and purge tasks, Artifact Registry cleanup policies.",
+            "Grant pull access to workload identities only (task execution role, managed identity with AcrPull, service account with Artifact Registry Reader).",
+        )
         takeaways(
-            "Task definition = blueprint; service = keeps tasks running behind a load balancer.",
-            "Task role for app permissions, execution role for pulling images and logging.",
-            "Fargate removes server management entirely.",
+            "ECR, ACR and Artifact Registry are private, identity-secured registries.",
+            "Scan, clean up old images and tag immutably.",
         )
     }
-    q("Which AWS service stores private container images?", "Amazon ECR", "Amazon EBS", "AWS CodeArtifact", "Amazon S3 Glacier", answer = 0,
-        why = "Elastic Container Registry is AWS's managed Docker/OCI registry.")
-    q("What runs ECS tasks without you managing any EC2 instances?", "EC2 launch type", "AWS Fargate", "Elastic Beanstalk", "AWS Batch on EC2", answer = 1,
-        why = "Fargate is serverless compute for containers.")
-    q("Your container needs to read from S3. Where do you grant that permission?", "Execution role", "Task role", "ECR repository policy", "Security group", answer = 1,
-        why = "The task role gives the application permissions; the execution role is for ECS itself (pull images, write logs).")
-    q("Which ECS object keeps a desired number of tasks running behind a load balancer?", "Task definition", "Service", "Cluster", "Capacity provider", answer = 1,
-        why = "An ECS service maintains the desired count and integrates with ELB.")
-    q("Why use a multi-stage Dockerfile?", "To run multiple apps", "To produce a smaller runtime image", "To skip caching", "To support Windows only", answer = 1,
-        why = "Build tools stay in the build stage; only artifacts are copied into the final image.")
+    lesson("ecs-fargate", "Running serverless containers", 11) {
+        p("""Deploy the same container to each cloud's serverless container platform. The concepts line up: a service keeps instances running behind HTTPS, scales them, and runs them with an identity.""")
+        table("Concept", "ECS on Fargate", "Azure Container Apps", "Cloud Run", rows = listOf(
+            listOf("Blueprint", "Task definition", "Container app (template)", "Service configuration"),
+            listOf("Running unit", "Task", "Replica", "Instance"),
+            listOf("Version", "Task definition revision", "Revision", "Revision"),
+            listOf("HTTPS endpoint", "Behind an ALB you configure", "Built-in ingress", "Built-in URL"),
+            listOf("Scale to zero", "No (desired count)", "Yes", "Yes"),
+            listOf("App identity", "Task role", "Managed identity", "Service account"),
+            listOf("Secrets", "Secrets Manager/SSM refs in task definition", "Container Apps secrets / Key Vault refs", "Secret Manager refs"),
+        ))
+        h("Deploy")
+        code("bash", """
+            # AWS – register a task definition, then create a service (behind an ALB in production)
+            aws ecs register-task-definition --cli-input-json file://taskdef.json
+            aws ecs create-service --cluster prod --service-name orders --task-definition orders \
+              --desired-count 2 --launch-type FARGATE \
+              --network-configuration "awsvpcConfiguration={subnets=[<SUBNET_A>,<SUBNET_B>],securityGroups=[<SG_ID>]}"
+
+            # Azure – one command creates the environment, app and HTTPS ingress
+            az containerapp up -n orders -g rg-lab --image acr<suffix>.azurecr.io/orders:1.0 \
+              --ingress external --target-port 8080
+
+            # Google Cloud – one command, public HTTPS URL
+            gcloud run deploy orders --image=europe-west2-docker.pkg.dev/PROJECT_ID/apps/orders:1.0 \
+              --region=europe-west2 --allow-unauthenticated --service-account=orders@PROJECT_ID.iam.gserviceaccount.com
+        """)
+        h("Scaling and operations")
+        bullets(
+            "ECS: Service Auto Scaling on CPU, memory or ALB request count; deployment circuit breaker rolls back failed deployments.",
+            "Container Apps: scale rules on HTTP concurrency, CPU or events (KEDA – queues, Kafka); min/max replicas.",
+            "Cloud Run: scales on concurrent requests per instance (default up to 80); set min instances to avoid cold starts.",
+            "Logs go to CloudWatch Logs, Log Analytics and Cloud Logging respectively.",
+        )
+        tip("Run containers with their own least-privilege identity and in private networking where possible: ECS in private subnets behind an ALB, Container Apps in a VNet-integrated environment, Cloud Run with VPC egress and ingress restrictions.")
+        takeaways(
+            "Task definition ≈ container app ≈ Cloud Run service; task ≈ replica ≈ instance.",
+            "Container Apps and Cloud Run include HTTPS and scale to zero; ECS needs an ALB and keeps a desired count.",
+        )
+    }
+    q("Which services store private container images?", "ECR, Azure Container Registry, Artifact Registry", "EBS, Managed Disks, Persistent Disk", "S3 Glacier, Archive tier, Archive class", "CloudTrail, Activity Log, Audit Logs", answer = 0,
+        why = "These are the managed container registries of the three clouds.")
+    q("Which are the serverless container platforms?", "EC2, Azure VMs, Compute Engine", "ECS on Fargate, Azure Container Apps, Cloud Run", "EKS, AKS, GKE Standard nodes only", "Lambda, Functions, Cloud Run functions", answer = 1,
+        why = "They run containers without managing servers or clusters.")
+    q("A container must read cloud storage. What do you give it?", "Account keys in an environment variable", "A task role / managed identity / service account with read access", "Owner on the subscription", "A public bucket", answer = 1,
+        why = "Workload identities give scoped, short-lived credentials.")
+    q("Which platforms scale HTTP containers to zero by default?", "ECS services on Fargate", "Container Apps and Cloud Run", "All three", "None", answer = 1,
+        why = "ECS keeps its desired task count; Container Apps and Cloud Run can scale to zero.")
+    q("Why use a multi-stage Dockerfile?", "To run several apps", "To produce a smaller runtime image", "To skip caching", "It's required by Cloud Run", answer = 1,
+        why = "Build tools stay in the build stage; only artefacts are copied into the final image.")
 }
 
 val kubernetesCourse = course(
-    "kubernetes", "Kubernetes on Amazon EKS",
-    "Run Kubernetes the AWS way with EKS, Karpenter, load balancing and Pod Identity.",
+    "kubernetes", "Managed Kubernetes: EKS, AKS & GKE",
+    "Run Kubernetes on each cloud's managed service.",
     Level.Intermediate, Track.Automation, Icons.Outlined.DeviceHub, Color(0xFF326CE5),
-    listOf("Kubernetes objects", "EKS architecture", "AWS Load Balancer Controller", "Pod Identity & Karpenter"),
+    listOf("Kubernetes objects", "EKS / AKS / GKE", "Ingress", "Workload identity & autoscaling"),
 ) {
-    aws("Amazon EKS", "EKS managed node groups", "EKS Auto Mode", "Karpenter", "AWS Load Balancer Controller", "EKS Pod Identity", "Amazon ECR", "CloudWatch Container Insights")
-    exam("Certified Kubernetes Administrator (CKA) · DevOps Engineer – Professional")
-    lesson("architecture", "Kubernetes & EKS architecture", 9) {
-        p("""Kubernetes schedules containers across a cluster and continuously reconciles actual state to the desired state you declare in YAML. Amazon EKS runs the Kubernetes control plane for you – highly available across multiple AZs, patched and scaled by AWS.""")
-        table("Layer", "Who runs it on EKS", rows = listOf(
-            listOf("Control plane (API server, etcd, scheduler)", "AWS"),
-            listOf("Managed node groups (EC2)", "You choose instance types; AWS handles provisioning and updates"),
-            listOf("Karpenter / EKS Auto Mode", "Just-in-time node provisioning and lifecycle"),
-            listOf("Fargate profiles", "Serverless pods – no nodes at all"),
-            listOf("Your workloads", "You"),
+    lesson("architecture", "Kubernetes & the managed services", 10) {
+        p("""Kubernetes schedules containers across a cluster and continuously reconciles actual state to the desired state you declare in YAML. All three clouds run the control plane (API server, etcd, scheduler) for you.""")
+        table("", "Amazon EKS", "Azure AKS", "Google GKE", rows = listOf(
+            listOf("Control plane fee", "Per cluster-hour", "Free tier available (Standard tier adds SLA)", "Management fee, free-tier credit for one cluster"),
+            listOf("Managed nodes", "Managed node groups", "Node pools", "Node pools (Standard)"),
+            listOf("Hands-off nodes", "EKS Auto Mode / Fargate", "AKS Automatic / virtual nodes", "Autopilot"),
+            listOf("Pod networking", "VPC CNI – pods get VPC IPs", "Azure CNI (overlay or VNet IPs)", "VPC-native – pods get alias IPs"),
+            listOf("Create a cluster", "eksctl / aws eks create-cluster", "az aks create", "gcloud container clusters create(-auto)"),
         ))
         code("bash", """
-            eksctl create cluster --name prod --region eu-west-2 \
-              --version 1.31 --nodegroup-name default --node-type m7g.large --nodes 3
+            # AWS
+            eksctl create cluster --name prod --region eu-west-2 --nodes 3
             aws eks update-kubeconfig --name prod --region eu-west-2
-            kubectl get nodes -o wide
+
+            # Azure
+            az aks create -g rg-lab -n aks-prod --node-count 3 --generate-ssh-keys
+            az aks get-credentials -g rg-lab -n aks-prod
+
+            # Google Cloud
+            gcloud container clusters create-auto gke-prod --region=europe-west2
+            gcloud container clusters get-credentials gke-prod --region=europe-west2
+
+            kubectl get nodes      # the same from here on, on every cloud
         """)
-        tip("Pods get real VPC IP addresses via the Amazon VPC CNI, so plan subnets with plenty of free IPs (often /20 or larger for EKS).")
+        tip("Plan IP space: pods consume network addresses on EKS (VPC CNI) and VPC-native GKE, so size subnets generously; Azure CNI Overlay avoids this on AKS.")
         takeaways(
-            "EKS = managed, multi-AZ Kubernetes control plane.",
-            "Nodes via managed node groups, Karpenter/Auto Mode or Fargate.",
-            "Pods use VPC IPs – size subnets generously.",
+            "Kubernetes itself is identical; the managed services differ in pricing, node management and networking.",
+            "GKE Autopilot, EKS Auto Mode and AKS Automatic manage nodes for you.",
         )
     }
-    lesson("workloads", "Pods, Deployments & Services on EKS", 10) {
-        bullets(
-            "Pod – smallest deployable unit; Deployment – rolling updates for stateless apps.",
-            "Service – stable endpoint for pods (ClusterIP inside the cluster).",
-            "Ingress – HTTP routing; on EKS the AWS Load Balancer Controller turns an Ingress into an ALB (and a LoadBalancer Service into an NLB).",
-        )
+    lesson("workloads", "Deployments, Services & Ingress", 10) {
+        p("""Kubernetes manifests are portable: the same Deployment and Service run on EKS, AKS and GKE. Only the Ingress controller and its annotations are cloud-specific.""")
         code("yaml", """
             apiVersion: apps/v1
             kind: Deployment
@@ -186,306 +211,349 @@ val kubernetesCourse = course(
                   serviceAccountName: orders
                   containers:
                     - name: orders
-                      image: 123456789012.dkr.ecr.eu-west-2.amazonaws.com/orders:1.0
-                      ports: [{ containerPort: 3000 }]
+                      image: <REGISTRY>/orders:1.0
+                      ports: [{ containerPort: 8080 }]
                       resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
-                      readinessProbe: { httpGet: { path: /health, port: 3000 } }
+                      readinessProbe: { httpGet: { path: /health, port: 8080 } }
             ---
             apiVersion: v1
             kind: Service
             metadata: { name: orders }
-            spec: { selector: { app: orders }, ports: [{ port: 80, targetPort: 3000 }] }
-            ---
-            apiVersion: networking.k8s.io/v1
-            kind: Ingress
-            metadata:
-              name: orders
-              annotations:
-                alb.ingress.kubernetes.io/scheme: internet-facing
-                alb.ingress.kubernetes.io/target-type: ip
-            spec:
-              ingressClassName: alb
-              rules: [{ http: { paths: [{ path: /, pathType: Prefix,
-                backend: { service: { name: orders, port: { number: 80 } } } }] } }]
+            spec: { selector: { app: orders }, ports: [{ port: 80, targetPort: 8080 }] }
         """)
+        h("Exposing it over HTTP")
+        table("", "EKS", "AKS", "GKE", rows = listOf(
+            listOf("Common ingress", "AWS Load Balancer Controller → ALB (ingressClassName: alb)", "Application routing add-on (managed NGINX) or Application Gateway for Containers", "GKE Ingress / Gateway API → Google Cloud Load Balancing"),
+            listOf("LoadBalancer Service", "NLB", "Azure Load Balancer", "Network Load Balancer"),
+            listOf("Enable", "Install the controller (Helm or add-on)", "az aks approuting enable", "Built in"),
+        ))
         code("bash", """
             kubectl apply -f orders.yaml
-            kubectl get ingress orders     # shows the ALB DNS name
             kubectl rollout status deploy/orders
-            kubectl rollout undo deploy/orders
+            kubectl rollout undo deploy/orders      # same on every cloud
         """)
         takeaways(
-            "Deployments manage pods; Services give them stable endpoints.",
-            "AWS Load Balancer Controller maps Ingress → ALB.",
+            "Deployments, Services and probes are identical across clouds.",
+            "Ingress is the cloud-specific part: ALB controller, application routing/AGC, GKE Ingress/Gateway.",
         )
     }
-    lesson("config-scale", "Scaling, permissions & Helm on EKS", 9) {
-        bullets(
-            "EKS Pod Identity (or IRSA) – give a Kubernetes service account an IAM role so pods call AWS APIs without keys.",
-            "Horizontal Pod Autoscaler – scales replicas on CPU/memory (requires metrics-server).",
-            "Karpenter – watches for unschedulable pods and launches right-sized EC2 nodes (including Spot and Graviton) in seconds.",
-            "Helm – package manager for Kubernetes; most add-ons (LB controller, metrics-server, external-dns) install via Helm or as EKS add-ons.",
-            "Secrets – sync from AWS Secrets Manager with the Secrets Store CSI driver or External Secrets Operator.",
-            "Observability – CloudWatch Container Insights for cluster, node and pod metrics and logs.",
-        )
+    lesson("config-scale", "Workload identity, autoscaling & Helm", 10) {
+        table("", "EKS", "AKS", "GKE", rows = listOf(
+            listOf("Pod → cloud permissions", "EKS Pod Identity / IRSA", "Microsoft Entra Workload ID", "Workload Identity Federation for GKE"),
+            listOf("Node autoscaling", "Karpenter / Auto Mode / Cluster Autoscaler", "Cluster autoscaler / node auto-provisioning", "Cluster autoscaler / Autopilot / node auto-provisioning"),
+            listOf("Secrets from vault", "Secrets Store CSI driver (AWS provider)", "Secrets Store CSI driver (Key Vault provider)", "Secret Manager add-on / CSI driver"),
+            listOf("Monitoring", "CloudWatch Container Insights", "Container insights + managed Prometheus", "Cloud Monitoring + Managed Service for Prometheus"),
+            listOf("GitOps option", "Argo CD / Flux (install)", "Flux GitOps extension", "Config Sync"),
+        ))
         code("bash", """
-            aws eks create-pod-identity-association --cluster-name prod \
-              --namespace default --service-account orders \
-              --role-arn arn:aws:iam::123456789012:role/orders-s3-read
+            # Pod identity setup (one line each to start)
+            aws eks create-pod-identity-association --cluster-name prod --namespace default \
+              --service-account orders --role-arn arn:aws:iam::<ACCOUNT_ID>:role/orders
+            az aks update -g rg-lab -n aks-prod --enable-oidc-issuer --enable-workload-identity
+            gcloud projects add-iam-policy-binding PROJECT_ID --role=roles/storage.objectViewer \
+              --member="principal://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/PROJECT_ID.svc.id.goog/subject/ns/default/sa/orders"
+
+            # Portable from here
             kubectl autoscale deploy orders --cpu-percent=60 --min=3 --max=15
-            helm repo add eks https://aws.github.io/eks-charts
-            helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
-              -n kube-system --set clusterName=prod
+            helm upgrade --install orders ./charts/orders -f values-prod.yaml
         """)
-        tip("Upgrade EKS versions regularly – each Kubernetes version has a limited standard support window, and extended support costs extra.")
+        bullets(
+            "HPA scales pods on every cloud; the node autoscaler adds capacity when pods are pending.",
+            "Helm charts and Kustomize overlays deploy the same app to any cluster.",
+            "Upgrade regularly: each provider supports a Kubernetes version for a limited time and charges extra for extended support.",
+        )
         takeaways(
-            "Pod Identity = IAM roles for pods, no keys.",
-            "HPA scales pods; Karpenter scales nodes.",
-            "Helm packages and installs apps and add-ons.",
+            "Each cloud maps Kubernetes service accounts to cloud identities – no keys in pods.",
+            "HPA + node autoscaling + Helm work the same everywhere.",
         )
     }
-    q("What does AWS manage in Amazon EKS?", "Your application pods", "The Kubernetes control plane", "Your Helm charts", "Nothing", answer = 1,
-        why = "EKS runs a highly available control plane (API server, etcd) across multiple AZs.")
-    q("Which component turns a Kubernetes Ingress into an Application Load Balancer?", "kube-proxy", "AWS Load Balancer Controller", "CoreDNS", "Karpenter", answer = 1,
-        why = "The AWS Load Balancer Controller provisions ALBs for Ingresses and NLBs for Services.")
-    q("How should pods get permission to read S3?", "Node instance role for everything", "EKS Pod Identity / IRSA role for the service account", "Access keys in a ConfigMap", "Public bucket", answer = 1,
-        why = "Pod Identity/IRSA gives least-privilege temporary credentials per service account.")
-    q("Which tool launches right-sized EC2 nodes when pods can't be scheduled?", "HPA", "Karpenter", "Helm", "kubectl", answer = 1,
-        why = "Karpenter provisions nodes just-in-time based on pending pod requirements.")
+    q("What do EKS, AKS and GKE manage for you?", "Your application code", "The Kubernetes control plane", "Your Helm charts", "Nothing", answer = 1,
+        why = "All three run a managed control plane; you run workloads.")
+    q("Which Kubernetes objects are fully portable between EKS, AKS and GKE?", "Ingress annotations", "Deployments and Services", "Node pool settings", "Cloud load balancer IDs", answer = 1,
+        why = "Core objects are identical; ingress controllers and annotations differ.")
+    q("How should pods get cloud permissions?", "Node-wide admin roles", "Pod Identity/IRSA, Entra Workload ID, or GKE Workload Identity Federation", "Keys in a ConfigMap", "Public resources", answer = 1,
+        why = "Each maps a Kubernetes service account to a least-privilege cloud identity.")
+    q("Which GKE mode manages nodes for you and bills per pod resources?", "Standard", "Autopilot", "Sole-tenant", "Bare metal", answer = 1,
+        why = "Autopilot manages nodes; EKS Auto Mode and AKS Automatic are comparable.")
     q("What is the smallest deployable unit in Kubernetes?", "Container", "Pod", "Node", "Service", answer = 1,
         why = "Kubernetes schedules Pods, which wrap one or more containers.")
 }
 
 val iacCourse = course(
-    "iac", "Infrastructure as Code on AWS",
-    "Define AWS infrastructure with CloudFormation, the AWS CDK and Terraform.",
+    "iac", "Infrastructure as Code on Every Cloud",
+    "CloudFormation/CDK, Bicep, Infrastructure Manager and Terraform.",
     Level.Intermediate, Track.Automation, Icons.Outlined.DataObject, Color(0xFFE7157B),
-    listOf("CloudFormation", "AWS CDK", "Terraform AWS provider", "Remote state"),
+    listOf("Native IaC tools", "Terraform providers", "Remote state"),
 ) {
-    aws("AWS CloudFormation", "AWS CDK", "AWS SAM", "Terraform AWS provider", "S3 (state)", "DynamoDB (locks)", "CloudFormation StackSets")
-    exam("AWS operations Associate exam · DevOps Engineer – Professional · HashiCorp Terraform Associate")
-    lesson("concepts", "IaC on AWS: your options", 7) {
-        p("""Infrastructure as Code means AWS resources are defined in files, reviewed in pull requests and deployed automatically. Console clicks create drift and can't be reviewed or reproduced.""")
-        table("Tool", "Language", "Strengths", rows = listOf(
-            listOf("AWS CloudFormation", "YAML/JSON", "Native, no state to manage, drift detection, StackSets for many accounts"),
-            listOf("AWS CDK", "TypeScript, Python, Java, Go…", "Real programming language, high-level constructs; synthesises CloudFormation"),
-            listOf("AWS SAM", "YAML (CloudFormation extension)", "Concise serverless apps (Lambda, API Gateway)"),
-            listOf("Terraform / OpenTofu", "HCL", "Multi-cloud, huge ecosystem; you manage state"),
+    lesson("concepts", "Infrastructure as code: your options", 8) {
+        p("""Infrastructure as code (IaC) means cloud resources are defined in files, reviewed in pull requests and deployed automatically. Console clicks create drift and can't be reviewed or reproduced.""")
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Native declarative", "CloudFormation (YAML/JSON)", "Bicep (compiles to ARM JSON)", "Infrastructure Manager (runs Terraform)"),
+            listOf("Real programming languages", "AWS CDK", "Pulumi", "Pulumi"),
+            listOf("Serverless shortcut", "AWS SAM", "Azure Developer CLI (azd) templates", "Cloud Run YAML / gcloud"),
+            listOf("Who tracks state", "CloudFormation stacks", "Azure Resource Manager (no state file)", "Infrastructure Manager stores Terraform state"),
+            listOf("Multi-cloud option", "Terraform / OpenTofu / Pulumi", "Terraform / OpenTofu / Pulumi", "Terraform / OpenTofu / Pulumi"),
         ))
         bullets(
-            "Repeatable environments (dev, staging, prod) from the same code.",
+            "Repeatable environments (dev, test, prod) from the same code.",
             "Every change reviewed and recorded in Git.",
             "Disaster recovery: rebuild from code.",
+            "Google's legacy Deployment Manager is being retired – use Infrastructure Manager or Terraform.",
         )
         takeaways(
-            "CloudFormation/CDK/SAM are AWS-native; Terraform is multi-cloud.",
-            "Pick one per codebase and never click-ops production.",
+            "Each cloud has a native option; Terraform works on all three.",
+            "Pick one tool per codebase and never click-ops production.",
         )
     }
-    lesson("cloudformation", "CloudFormation & the AWS CDK", 10) {
-        p("""CloudFormation deploys a template as a stack. You update by changing the template; review the change set first to see what will be added, modified or replaced.""")
+    lesson("cloudformation", "Native IaC: CloudFormation/CDK, Bicep & Infrastructure Manager", 12) {
+        p("""Here is the same private, versioned storage bucket in each provider's native tool, plus how to preview and deploy it.""")
+        h("AWS CloudFormation")
         code("yaml", """
-            AWSTemplateFormatVersion: "2010-09-09"
-            Parameters:
-              Env: { Type: String, AllowedValues: [dev, prod] }
             Resources:
-              LogsBucket:
+              Files:
                 Type: AWS::S3::Bucket
                 Properties:
-                  BucketName: !Sub "acme-logs-${'$'}{Env}-${'$'}{AWS::AccountId}"
                   VersioningConfiguration: { Status: Enabled }
                   PublicAccessBlockConfiguration:
                     BlockPublicAcls: true
                     BlockPublicPolicy: true
                     IgnorePublicAcls: true
                     RestrictPublicBuckets: true
-            Outputs:
-              BucketArn: { Value: !GetAtt LogsBucket.Arn }
-        """, )
-        code("bash", """
-            aws cloudformation deploy --template-file logs.yaml \
-              --stack-name logs-dev --parameter-overrides Env=dev
-            aws cloudformation detect-stack-drift --stack-name logs-dev
         """)
-        h("The same thing in the AWS CDK (TypeScript)")
-        code("typescript", """
-            import * as cdk from 'aws-cdk-lib';
-            import * as s3 from 'aws-cdk-lib/aws-s3';
-
-            export class LogsStack extends cdk.Stack {
-              constructor(scope: cdk.App, id: string, props?: cdk.StackProps) {
-                super(scope, id, props);
-                new s3.Bucket(this, 'Logs', {
-                  versioned: true,
-                  blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-                  encryption: s3.BucketEncryption.S3_MANAGED,
-                  enforceSSL: true,
-                });
-              }
+        code("bash", "aws cloudformation deploy --template-file files.yaml --stack-name files-dev\naws cloudformation detect-stack-drift --stack-name files-dev")
+        p("""AWS CDK expresses the same in TypeScript or Python (new s3.Bucket(this, 'Files', { versioned: true, blockPublicAccess: BLOCK_ALL })) and synthesises CloudFormation.""")
+        h("Azure Bicep")
+        code("bicep", """
+            param location string = resourceGroup().location
+            resource sa 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+              name: 'stfiles${'$'}{uniqueString(resourceGroup().id)}'
+              location: location
+              sku: { name: 'Standard_ZRS' }
+              kind: 'StorageV2'
+              properties: { allowBlobPublicAccess: false, minimumTlsVersion: 'TLS1_2' }
+            }
+            resource blob 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+              parent: sa
+              name: 'default'
+              properties: { isVersioningEnabled: true }
             }
         """)
-        code("bash", "npx cdk bootstrap   # once per account/region\nnpx cdk diff\nnpx cdk deploy")
-        tip("Enable termination protection on production stacks and set DeletionPolicy: Retain on stateful resources like databases and buckets.")
+        code("bash", "az deployment group what-if -g rg-lab --template-file main.bicep\naz deployment group create -g rg-lab --template-file main.bicep")
+        h("Google Cloud Infrastructure Manager (Terraform)")
+        code("hcl", """
+            resource "google_storage_bucket" "files" {
+              name                        = "files-dev-<suffix>"
+              location                    = "EUROPE-WEST2"
+              uniform_bucket_level_access = true
+              public_access_prevention    = "enforced"
+              versioning { enabled = true }
+            }
+        """)
+        code("bash", """
+            gcloud infra-manager deployments apply projects/PROJECT_ID/locations/europe-west2/deployments/files-dev \
+              --local-source=. --service-account=projects/PROJECT_ID/serviceAccounts/iac@PROJECT_ID.iam.gserviceaccount.com
+        """)
+        h("Preview, drift and protection")
+        table("", "CloudFormation", "Bicep / ARM", "Infrastructure Manager", rows = listOf(
+            listOf("Preview", "Change sets", "what-if", "Terraform plan (previews)"),
+            listOf("Drift", "Drift detection", "what-if against live state", "terraform plan shows drift"),
+            listOf("Protect", "Termination protection, DeletionPolicy: Retain", "Resource locks, deployment stacks deny settings", "prevent_destroy lifecycle, deletion protection flags"),
+        ))
         takeaways(
-            "Stacks, change sets and drift detection are CloudFormation's core.",
-            "CDK synthesises CloudFormation from real code with secure defaults.",
+            "CloudFormation stacks, Bicep deployments and Infrastructure Manager deployments are the native units.",
+            "Always preview: change sets, what-if, plan.",
         )
     }
-    lesson("workflow", "Terraform with the AWS provider", 10) {
+    lesson("workflow", "Terraform on AWS, Azure & Google Cloud", 11) {
+        p("""Terraform uses the same workflow on every cloud – only the provider block and resource types change.""")
         code("hcl", """
             terraform {
               required_providers {
-                aws = { source = "hashicorp/aws", version = "~> 5.0" }
+                aws     = { source = "hashicorp/aws",     version = "~> 5.0" }
+                azurerm = { source = "hashicorp/azurerm", version = "~> 4.0" }
+                google  = { source = "hashicorp/google",  version = "~> 6.0" }
               }
             }
 
-            provider "aws" {
-              region = "eu-west-2"
-              default_tags { tags = { project = "orders", managed_by = "terraform" } }
+            provider "aws"     { region = "eu-west-2" }
+            provider "azurerm" {
+              features {}
+              subscription_id = var.subscription_id
             }
-
-            module "vpc" {
-              source  = "terraform-aws-modules/vpc/aws"
-              version = "~> 5.0"
-              name    = "prod"
-              cidr    = "10.0.0.0/16"
-              azs             = ["eu-west-2a", "eu-west-2b"]
-              public_subnets  = ["10.0.0.0/24", "10.0.1.0/24"]
-              private_subnets = ["10.0.10.0/24", "10.0.11.0/24"]
-              enable_nat_gateway = true
+            provider "google"  {
+              project = var.project_id
+              region  = "europe-west2"
             }
         """)
+        table("Resource", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Network", "aws_vpc", "azurerm_virtual_network", "google_compute_network"),
+            listOf("Subnet", "aws_subnet", "azurerm_subnet", "google_compute_subnetwork"),
+            listOf("VM", "aws_instance", "azurerm_linux_virtual_machine", "google_compute_instance"),
+            listOf("Bucket", "aws_s3_bucket", "azurerm_storage_account + container", "google_storage_bucket"),
+            listOf("Module registry", "terraform-aws-modules", "Azure Verified Modules", "terraform-google-modules"),
+        ))
         code("bash", """
             terraform init && terraform fmt && terraform validate
             terraform plan -out tfplan
             terraform apply tfplan
         """)
-        tip("default_tags in the AWS provider tags every resource automatically – a huge win for cost allocation.")
+        bullets(
+            "Apply default tags/labels: default_tags in the AWS provider; tags on resources (or Azure Policy) on Azure; default_labels in the Google provider.",
+            "Authenticate with the CLIs locally (aws sso login, az login, gcloud auth application-default login) and with OIDC federation in CI.",
+            "Always read the plan – '-/+' means destroy and recreate, which can mean data loss.",
+        )
         takeaways(
-            "The AWS provider maps HCL resources to AWS APIs.",
-            "Community modules (terraform-aws-modules) speed up common patterns.",
-            "init → plan → apply; always read the plan.",
+            "One workflow – init, plan, apply – on all three clouds.",
+            "Provider blocks and resource names are the only cloud-specific parts.",
         )
     }
-    lesson("state", "Terraform state on AWS & best practices", 8) {
-        p("""Terraform's state file maps code to real AWS resources. For teams, store it in S3 with versioning and encryption, and lock it so two applies can't run at once.""")
+    lesson("state", "Terraform remote state & best practices", 9) {
+        p("""Terraform's state file maps code to real resources. Teams must store it remotely, encrypted and locked so two applies can't collide.""")
         code("hcl", """
+            # AWS
             terraform {
               backend "s3" {
                 bucket       = "acme-tf-state"
                 key          = "network/prod.tfstate"
                 region       = "eu-west-2"
                 encrypt      = true
-                use_lockfile = true   # S3-native locking (newer Terraform); older setups use a DynamoDB table
+                use_lockfile = true
+              }
+            }
+
+            # Azure (a blob lease provides locking)
+            terraform {
+              backend "azurerm" {
+                resource_group_name  = "rg-tfstate"
+                storage_account_name = "sttfstate<suffix>"
+                container_name       = "tfstate"
+                key                  = "network/prod.tfstate"
+              }
+            }
+
+            # Google Cloud (locking built in)
+            terraform {
+              backend "gcs" {
+                bucket = "acme-tf-state"
+                prefix = "network/prod"
               }
             }
         """)
         bullets(
-            "State can contain secrets – restrict bucket access and encrypt with KMS.",
-            "Separate state per environment and per component to limit blast radius.",
-            "Run plan in CI on every PR and apply on merge, using an OIDC role – not keys.",
-            "Use Infracost and checkov in PRs to catch cost and security issues.",
+            "State can contain secrets – restrict access and encrypt (KMS, storage account encryption/CMK, CMEK).",
+            "Enable versioning on the state bucket/container so you can recover from mistakes.",
+            "Separate state per environment and component to limit blast radius; keep state in a dedicated account/subscription/project.",
+            "Run plan on every pull request and apply on merge, using keyless CI credentials.",
+            "Add Infracost and checkov/tflint to pull requests to catch cost and security issues on any cloud.",
         )
         takeaways(
-            "S3 backend + locking + encryption is the AWS standard.",
+            "Remote backends: s3, azurerm, gcs – all support locking.",
             "Small, separate states; plan in CI; apply via pipeline.",
         )
     }
-    q("What does AWS CloudFormation deploy a template as?", "A pipeline", "A stack", "A bundle", "A workspace", answer = 1,
-        why = "CloudFormation provisions and manages resources as a stack.")
-    q("How do you preview CloudFormation changes before applying them?", "Drift detection", "A change set", "StackSets", "Rollback triggers", answer = 1,
-        why = "Change sets show what will be added, modified or replaced.")
-    q("What does the AWS CDK produce when you synthesise an app?", "Terraform HCL", "A CloudFormation template", "A Docker image", "A Lambda layer", answer = 1,
-        why = "CDK apps synthesise to CloudFormation templates that CloudFormation deploys.")
-    q("Where is Terraform state typically stored for AWS teams?", "On a laptop", "In an S3 bucket with locking and encryption", "In the Git repo", "In CloudWatch Logs", answer = 1,
-        why = "The S3 backend is shared, versioned and lockable.")
-    q("Which detects resources changed outside CloudFormation?", "Change sets", "Drift detection", "Stack policies", "Outputs", answer = 1,
-        why = "Drift detection compares the stack's expected configuration with actual resources.")
+    q("What is Azure's native, concise IaC language?", "CloudFormation", "Bicep", "HCL only", "Deployment Manager", answer = 1,
+        why = "Bicep compiles to ARM templates and is Azure's recommended native IaC language.")
+    q("How do you preview changes before deploying?", "CloudFormation change sets, Azure what-if, terraform plan", "Only by deploying to production", "Drift detection", "Resource locks", answer = 0,
+        why = "Each tool can show proposed changes before applying them.")
+    q("What does the AWS CDK produce when you synthesise an app?", "Terraform HCL", "A CloudFormation template", "A Bicep file", "A container image", answer = 1,
+        why = "CDK apps synthesise to CloudFormation templates.")
+    q("Which Terraform backends store state on the three clouds?", "s3, azurerm, gcs", "local only", "git", "consul only", answer = 0,
+        why = "Each cloud's object storage can hold locked, encrypted Terraform state.")
+    q("What is 'drift'?", "Slow deployments", "Real infrastructure differing from what the code defines", "Region latency", "A module type", answer = 1,
+        why = "Drift appears when resources are changed outside IaC, for example in the console.")
 }
 
 val cicdCourse = course(
-    "cicd", "CI/CD on AWS",
-    "Build, test and deploy to AWS automatically – safely and without stored keys.",
+    "cicd", "CI/CD on Every Cloud",
+    "Build, test and deploy safely with keyless authentication on AWS, Azure and Google Cloud.",
     Level.Intermediate, Track.Automation, Icons.Outlined.AllInclusive, Color(0xFF3F8624),
-    listOf("GitHub Actions + OIDC", "CodePipeline & CodeBuild", "CodeDeploy strategies", "GitOps on EKS"),
+    listOf("Pipelines & OIDC", "Deployment strategies", "GitOps"),
 ) {
-    aws("AWS CodePipeline", "AWS CodeBuild", "AWS CodeDeploy", "IAM OIDC providers", "Amazon ECR", "Amazon ECS", "Amazon EKS", "AppConfig")
-    exam("Developer – Associate · DevOps Engineer – Professional")
-    lesson("pipelines", "Pipelines: GitHub Actions + OIDC and CodePipeline", 10) {
+    lesson("pipelines", "Pipelines with keyless cloud authentication", 11) {
         bullets(
-            "Continuous Integration – build and test every commit.",
-            "Continuous Delivery – every change is deployable; production needs an approval.",
-            "Continuous Deployment – every passing change goes to production automatically.",
+            "Continuous integration – build and test every commit.",
+            "Continuous delivery – every change is deployable; production needs an approval.",
+            "Continuous deployment – every passing change reaches production automatically.",
         )
-        p("""Two common AWS setups: GitHub Actions authenticating to AWS with OIDC (no stored keys), or AWS-native CodePipeline orchestrating CodeBuild (build/test) and CodeDeploy/ECS/CloudFormation (deploy).""")
-        code("yaml", """
-            # .github/workflows/deploy.yml
-            on: { push: { branches: [main] } }
-            permissions: { id-token: write, contents: read }
-            jobs:
-              deploy:
-                runs-on: ubuntu-latest
-                steps:
-                  - uses: actions/checkout@v4
-                  - uses: aws-actions/configure-aws-credentials@v4
-                    with:
-                      role-to-assume: arn:aws:iam::123456789012:role/github-deploy
-                      aws-region: eu-west-2
-                  - uses: aws-actions/amazon-ecr-login@v2
-                  - run: |
-                      docker build -t ${'$'}ECR/orders:${'$'}{{ github.sha }} .
-                      docker push ${'$'}ECR/orders:${'$'}{{ github.sha }}
-        """)
-        code("yaml", """
-            # buildspec.yml for AWS CodeBuild
-            version: 0.2
-            phases:
-              install:  { runtime-versions: { nodejs: 22 } }
-              build:    { commands: [ "npm ci", "npm test", "npm run build" ] }
-            artifacts: { files: [ "dist/**/*", "appspec.yml" ] }
-        """)
-        tip("The IAM role's trust policy should only allow your repo and branch (token.actions.githubusercontent.com:sub = repo:org/app:ref:refs/heads/main).")
-        takeaways(
-            "OIDC federation = keyless CI access to AWS.",
-            "CodeBuild runs buildspec.yml; CodePipeline chains stages.",
-        )
-    }
-    lesson("strategies", "Deployment strategies with CodeDeploy, ECS & Lambda", 8) {
-        table("Strategy", "On AWS", "Trade-off", rows = listOf(
-            listOf("Rolling", "ECS rolling update, ASG instance refresh", "Simple; mixed versions briefly"),
-            listOf("Blue/Green", "CodeDeploy for ECS/EC2 – shift ALB traffic to a new task set", "Instant rollback; double capacity briefly"),
-            listOf("Canary / Linear", "CodeDeploy for Lambda aliases (e.g. 10% for 5 min) or Route 53 weighted", "Low risk; needs good alarms"),
-            listOf("Feature flags", "AWS AppConfig feature flags", "Decouples deploy from release"),
+        table("", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Build", "CodeBuild (buildspec.yml)", "Azure Pipelines (azure-pipelines.yml)", "Cloud Build (cloudbuild.yaml)"),
+            listOf("Orchestrate / release", "CodePipeline + CodeDeploy", "Azure Pipelines stages & environments", "Cloud Deploy delivery pipelines"),
+            listOf("GitHub Actions login", "aws-actions/configure-aws-credentials", "azure/login (federated credential)", "google-github-actions/auth (Workload Identity Federation)"),
         ))
-        bullets(
-            "Attach CloudWatch alarms to deployments so CodeDeploy rolls back automatically.",
-            "ECS deployment circuit breaker rolls back failed rolling deployments.",
-        )
+        h("GitHub Actions: keyless login to each cloud")
+        code("yaml", """
+            permissions: { id-token: write, contents: read }
+            steps:
+              # AWS – assume an IAM role trusted for this repo
+              - uses: aws-actions/configure-aws-credentials@v4
+                with: { role-to-assume: "arn:aws:iam::<ACCOUNT_ID>:role/github-deploy", aws-region: eu-west-2 }
+
+              # Azure – app registration / managed identity with a federated credential
+              - uses: azure/login@v2
+                with:
+                  client-id: ${'$'}{{ secrets.AZURE_CLIENT_ID }}
+                  tenant-id: ${'$'}{{ secrets.AZURE_TENANT_ID }}
+                  subscription-id: ${'$'}{{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+              # Google Cloud – workload identity pool + provider
+              - uses: google-github-actions/auth@v2
+                with:
+                  workload_identity_provider: projects/<NUMBER>/locations/global/workloadIdentityPools/github/providers/github
+                  service_account: deployer@PROJECT_ID.iam.gserviceaccount.com
+        """)
+        tip("The Azure IDs above aren't secrets – they identify the app – but storing them as secrets keeps workflows tidy. No passwords or keys are stored for any cloud.")
         takeaways(
-            "Blue/green and canary minimise user impact.",
-            "Automatic rollback on alarms is the safety net.",
+            "OIDC federation gives keyless CI access on all three clouds.",
+            "Native pipelines: CodePipeline/CodeBuild, Azure Pipelines, Cloud Build/Cloud Deploy.",
         )
     }
-    lesson("gitops", "GitOps on Amazon EKS", 7) {
-        p("""GitOps makes Git the source of truth. Argo CD or Flux runs inside your EKS cluster, pulls manifests from Git and reconciles the cluster to match. CI only builds the image and updates the tag in Git – it never needs cluster credentials.""")
+    lesson("strategies", "Deployment strategies & rollback", 9) {
+        table("Strategy", "AWS", "Azure", "Google Cloud", rows = listOf(
+            listOf("Rolling", "ECS rolling update / ASG instance refresh", "VM Scale Set rolling upgrade / AKS rolling update", "MIG rolling update / GKE rolling update"),
+            listOf("Blue/green", "CodeDeploy (ECS, EC2)", "App Service deployment slots (swap)", "Cloud Deploy / two MIGs behind the LB"),
+            listOf("Canary / traffic split", "CodeDeploy canary for Lambda & ECS", "Container Apps revision traffic weights", "Cloud Run revision traffic split / Cloud Deploy canary"),
+            listOf("Feature flags", "AWS AppConfig", "Azure App Configuration feature flags", "Firebase Remote Config / third-party flags"),
+        ))
+        code("bash", """
+            # Send 10% of traffic to the new revision
+            az containerapp ingress traffic set -n orders -g rg-lab --revision-weight orders--v2=10 orders--v1=90
+            gcloud run services update-traffic orders --region=europe-west2 --to-revisions=orders-v2=10
+            # AWS: configure a CodeDeploy deployment group with CodeDeployDefault.LambdaCanary10Percent5Minutes
+        """)
+        bullets(
+            "Automatic rollback: CodeDeploy alarms, ECS deployment circuit breaker, Cloud Deploy verification and rollback, Azure Pipelines gates on Azure Monitor alerts.",
+            "Instant manual rollback: swap App Service slots back, shift Container Apps or Cloud Run traffic to the previous revision.",
+        )
+        takeaways(
+            "Every cloud supports rolling, blue/green and canary releases.",
+            "Revision traffic splitting makes canaries easy on Container Apps and Cloud Run.",
+        )
+    }
+    lesson("gitops", "GitOps on EKS, AKS & GKE", 8) {
+        p("""GitOps makes Git the source of truth. An agent inside the cluster pulls manifests from Git and reconciles the cluster to match. CI only builds the image and updates the tag in Git – it never needs cluster credentials.""")
+        table("", "EKS", "AKS", "GKE", rows = listOf(
+            listOf("Agent", "Argo CD or Flux (Helm install)", "Flux via the GitOps (k8s-configuration) extension", "Config Sync (or Argo CD/Flux)"),
+            listOf("Set up", "helm install argo-cd …", "az k8s-configuration flux create …", "Enable Config Sync in GKE / Fleet"),
+            listOf("Image source", "ECR", "ACR", "Artifact Registry"),
+        ))
         bullets(
             "Pull-based – nothing outside the cluster needs kubectl access.",
             "Every change is a commit – audit and roll back with git revert.",
-            "Drift is corrected automatically.",
+            "Drift is corrected automatically on every cloud.",
         )
         takeaways(
-            "Git → Argo CD/Flux → EKS.",
-            "CI builds and pushes to ECR; Git changes trigger deploys.",
+            "Git → agent (Argo CD, Flux, Config Sync) → cluster.",
+            "GitOps works identically on all three because it targets the Kubernetes API.",
         )
     }
-    q("How should GitHub Actions authenticate to AWS?", "IAM user keys in repo secrets", "OIDC federation to an IAM role", "Root credentials", "A shared password", answer = 1,
-        why = "OIDC issues short-lived credentials without storing keys.")
-    q("Which file tells AWS CodeBuild what to run?", "appspec.yml", "buildspec.yml", "template.yaml", "taskdef.json", answer = 1,
-        why = "CodeBuild reads build commands from buildspec.yml.")
-    q("Which service can shift Lambda alias traffic 10% at a time with automatic rollback?", "CodeBuild", "CodeDeploy", "CodeArtifact", "CloudFormation drift detection", answer = 1,
-        why = "CodeDeploy supports canary and linear traffic shifting for Lambda and ECS.")
-    q("What triggers an automatic CodeDeploy rollback?", "A Git tag", "A CloudWatch alarm", "An S3 upload", "A Route 53 record", answer = 1,
-        why = "Deployments can be configured to roll back when associated alarms fire.")
-    q("In GitOps on EKS, what is the source of truth?", "The cluster", "Git", "CodePipeline", "ECR", answer = 1,
-        why = "Desired state lives in Git; Argo CD/Flux reconcile the cluster to it.")
+    q("How should a CI pipeline authenticate to AWS, Azure or Google Cloud?", "Long-lived keys in CI secrets", "OIDC federation to a cloud identity", "A shared admin password", "Root/owner credentials", answer = 1,
+        why = "Federation issues short-lived credentials without stored keys on all three clouds.")
+    q("Which is Google Cloud's managed build service?", "CodeBuild", "Azure Pipelines", "Cloud Build", "Cloud Scheduler", answer = 2,
+        why = "Cloud Build runs builds; Cloud Deploy handles releases.")
+    q("How do you send 10% of traffic to a new Cloud Run revision?", "gcloud run services update-traffic --to-revisions=NEW=10", "Delete the old revision", "Change DNS TTL", "Resize the instance", answer = 0,
+        why = "Cloud Run splits traffic between revisions natively, like Container Apps.")
+    q("What can trigger an automatic rollback?", "A Git tag", "A failing health check or monitoring alarm", "A storage upload", "A DNS change", answer = 1,
+        why = "CodeDeploy alarms, Cloud Deploy verification and pipeline gates roll back on failure signals.")
+    q("In GitOps, what is the source of truth?", "The cluster", "Git", "The CI server", "The registry", answer = 1,
+        why = "Desired state lives in Git; agents reconcile clusters to it.")
 }

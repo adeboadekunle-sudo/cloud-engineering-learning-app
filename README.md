@@ -23,17 +23,18 @@ A native Android app (Kotlin + Jetpack Compose, Material 3) for learning cloud e
 | 16 | Capstone | Portfolio project & technical presentation |
 
 Every module has detailed topics, lessons, a quiz and a lab with step-by-step commands for **aws, az and gcloud**.
+Every lesson teaches **AWS, Azure and Google Cloud equally** – the shared concept, how each provider implements it, side-by-side tables and commands for all three.
 Every lesson ends with a **platform comparison**: a service mapping across the three clouds plus how they differ in behaviour and design.
 
 ## Content
-- 58 lessons · 16 labs · 16 module quizzes · 92 video lectures (YouTube, verified)
+- 58 lessons · 16 labs · 16 module quizzes · 125 video lectures plus 6 full-length exam courses (YouTube, verified), balanced across the three providers
 - **Comparison sheets:** 92 capabilities mapped across AWS, Azure and Google Cloud with behaviour notes
 - **Exam prep:** AWS CLF-C02 & SAA-C03, Azure AZ-900 & AZ-104, Google Cloud Digital Leader & Associate Cloud Engineer –
   domains, study plans, key facts, 99 original practice questions (timed exams with domain scoring), flashcards and free full-length courses
 - CLI cheat sheet (aws / az / gcloud), 100-term glossary, 20 portfolio projects, 17-skill framework and career playbook
 
 ## Install
-Copy `CloudPath-v2.0.0.apk` to your phone and open it (allow "Install unknown apps"). Android 8.0+. Installs over earlier versions and keeps lesson progress.
+Copy `CloudPath-v2.1.0.apk` to your phone and open it (allow "Install unknown apps"). Android 8.0+. Installs over earlier versions and keeps lesson progress.
 
 ## Build
 ```

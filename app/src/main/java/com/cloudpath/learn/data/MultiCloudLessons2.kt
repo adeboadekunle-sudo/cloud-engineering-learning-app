@@ -2,37 +2,34 @@ package com.cloudpath.learn.data
 
 /* New multi-cloud lessons for modules 9–16. */
 
-val lessonIacMulti = newLesson("iac-multicloud", "IaC across clouds & environment promotion", 10) {
-    table("", "AWS", "Azure", "Google Cloud", rows = listOf(
-        listOf("Native IaC", "CloudFormation / CDK / SAM", "ARM templates / Bicep", "Infrastructure Manager (managed Terraform)"),
-        listOf("Terraform provider", "hashicorp/aws", "hashicorp/azurerm", "hashicorp/google"),
-        listOf("Remote state", "S3 bucket", "Storage account blob container", "Cloud Storage bucket"),
-        listOf("Deploy command", "aws cloudformation deploy", "az deployment group create", "gcloud infra-manager deployments apply / terraform apply"),
-    ))
-    h("The same storage bucket three ways (Bicep shown for Azure)")
-    code("bicep", """
-        param location string = resourceGroup().location
-        resource sa 'Microsoft.Storage/storageAccounts@2023-05-01' = {
-          name: 'stlearning${'$'}{uniqueString(resourceGroup().id)}'
-          location: location
-          sku: { name: 'Standard_ZRS' }
-          kind: 'StorageV2'
-          properties: { allowBlobPublicAccess: false, minimumTlsVersion: 'TLS1_2' }
-        }
+val lessonIacMulti = newLesson("iac-multicloud", "Multi-cloud IaC & environment promotion", 10) {
+    p("""You've seen each provider's native IaC tool and Terraform. This lesson covers how teams organise IaC across environments – and across clouds.""")
+    h("Repository layout that works on any cloud")
+    code("text", """
+        infra/
+        ├─ modules/            reusable building blocks (network, app, data)
+        ├─ envs/dev/           main.tf + dev.tfvars   → dev account / subscription / project
+        ├─ envs/test/          main.tf + test.tfvars
+        └─ envs/prod/          main.tf + prod.tfvars  → separate state, approval required
     """)
-    code("bash", "az deployment group create -g rg-lab-01 --template-file main.bicep\naz deployment group what-if -g rg-lab-01 --template-file main.bicep")
     h("Environment promotion")
     bullets(
-        "One codebase, many environments: dev → test → prod differ only in variables/parameter files.",
-        "Build once, promote the same artifact (image digest, template version) – never rebuild for prod.",
-        "Each environment has its own state/stack and its own account/subscription/project.",
-        "Gate promotion: automated tests in dev, plan/what-if review and approval for prod.",
-        "Version modules (git tags or a registry) so environments can pin and upgrade deliberately.",
+        "One codebase, many environments: dev → test → prod differ only in variables or parameter files (.tfvars, .bicepparam, CloudFormation parameters).",
+        "Build once, promote the same artefact (image digest, template or module version) – never rebuild for prod.",
+        "Each environment has its own state or stack and its own account, subscription or project.",
+        "Gate promotion: automated tests in dev, a reviewed plan / what-if / change set and an approval for prod.",
+        "Version modules with Git tags or a registry so environments upgrade deliberately.",
+    )
+    h("Working across several clouds")
+    bullets(
+        "Terraform or Pulumi can manage AWS, Azure and Google Cloud from one workflow – but keep state separate per cloud and environment.",
+        "Abstract only what's genuinely common (naming, tagging/labels, network CIDR plans); don't hide each cloud's real differences behind a lowest-common-denominator module.",
+        "Policy as code across clouds: Open Policy Agent / Conftest, checkov or tflint rules run on every plan.",
+        "Use OIDC federation from CI to each cloud – one pipeline, no stored keys.",
     )
     takeaways(
-        "Terraform spans all three clouds; each has a native IaC option too.",
-        "Promote the same artifact through environments with separate state.",
-        "Always preview: terraform plan, change sets, what-if.",
+        "Promote the same artefact through environments with separate state and approvals.",
+        "Share conventions across clouds, not fake abstractions.",
     )
 }
 
